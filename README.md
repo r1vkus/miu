@@ -43,6 +43,13 @@ menu, a w nim „Miejsce”:
 
 Zużycie w spoczynku: ok. 25 MB RAM i ok. 0,3% CPU. Na pełnym ekranie (gry, filmy) sama się chowa i nie kradnie fokusu.
 
+## Claude pisze w jej stylu (opcja)
+
+W ustawieniach → Osobowość możesz włączyć „Claude pisze w stylu Miu”. Wtedy Claude odpisuje tonem wybranego charakteru
+(Słodka = ciepło i z otuchą, Rzeczowa = krótko, Psotna = z humorem). Treść, kod i poprawność się nie zmieniają.
+**Uwaga: zużywa tokeny.** Wtyczka dopisuje do każdej twojej wiadomości krótką instrukcję (ok. 60 tokenów), więc limit
+schodzi trochę szybciej. Domyślnie wyłączone.
+
 ## Prywatność
 
 Zero internetu i zero telemetrii. Hook wysyła do niej przez localhost tylko typ zdarzenia, nazwę narzędzia i nazwę

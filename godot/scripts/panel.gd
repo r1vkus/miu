@@ -332,7 +332,10 @@ func _page_persona(p: VBoxContainer) -> void:
 	var c := _card(p, "Charakter")
 	for pr in PRESETS:
 		var k: String = pr[0]
-		_tile(c, pr[1], pr[2], [], func(): app.apply_set("osobowosc", k), func(): return String(app.settings.get("osobowosc", "iskra")) == k, 300)
+		_tile(c, pr[1], pr[2], [], func(): app.apply_set("osobowosc", k), func(): return String(app.settings.get("osobowosc", "iskra")) == k, 300).custom_minimum_size.y = 74
+	var cs := _card(p, "Claude też tak pisze", "Odpowiedzi Claude'a dostają ton wybranego charakteru (np. Słodka = ciepło i z otuchą). Treść, kod i poprawność bez zmian.")
+	_toggle(cs, "Claude pisze w stylu Miu", "Działa od następnej wiadomości, w Claude Code i T3.", "styl_claude")
+	cs.add_child(_label("⚠ Zużywa tokeny: wtyczka dopisuje Claude'owi do każdej twojej wiadomości krótką instrukcję (ok. 60 tokenów), więc limit schodzi trochę szybciej. Odpowiedzi mogą być odrobinę dłuższe. Domyślnie wyłączone.", 12, Color("e0a56a"), false, true))
 	var c2 := _card(p, "Gadatliwość", "Ile mówi w dymkach. Mimika, plakietka i reakcje działają zawsze.")
 	var sl := HSlider.new(); sl.min_value = 0; sl.max_value = 3; sl.step = 1; sl.tick_count = 4; sl.ticks_on_borders = true
 	sl.value = int(app.settings.gadatliwosc) if not app.settings.quiet else 0
@@ -349,7 +352,7 @@ func _page_behave(p: VBoxContainer) -> void:
 	var c := _card(p, "Agenci")
 	_toggle(c, "Mieszka w czacie", "Jak wtyczka: stoi w otwartym czacie T3 i jest jego agentem. W czacie z ChatGPT jest Mięta, z Claude'em Miu. Wyłączone = jest wszędzie, na pulpicie.", "czat")
 	_toggle(c, "Znika, gdy skończy", "Nie ma jej = agent skończył. Klik w ikonę w zasobniku woła ją z powrotem.", "znika")
-	_toggle(c, "Mówi, gdy coś skończy się w tle", "Wychyla się na 6 sekund z nazwą projektu i czasem. Nie w grach i nie na pełnym ekranie. Klik w nią = okno T3.", "powiadomienia")
+	_toggle(c, "Mówi, gdy coś skończy się w tle", "Wszędzie: wychyla się na 6 sekund z nazwą projektu. W czacie: tylko dźwięk, dymek gdy wrócisz. Nie w grach i nie na pełnym ekranie.", "powiadomienia")
 	_toggle(c, "Duet", "Tylko w trybie wszędzie: gdy pracują ChatGPT i Claude, są obie naraz.", "duet")
 	_toggle(c, "Miga oknem T3, gdy gotowe albo czeka", "Pasek zadań mruga: można wracać.", "miga")
 	_toggle(c, "Przybiega na twój ekran, gdy Claude czeka", "Tylko w trybie wszędzie. Nie przy grach.", "przybiega")

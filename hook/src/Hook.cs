@@ -32,6 +32,7 @@ static class Hook
             var root = doc.RootElement;
             string ev = S(root, "hook_event_name");
             bool plugin = Array.IndexOf(args, "--plugin") >= 0;
+            if (Array.IndexOf(args, "--style") >= 0) { if (ev == "UserPromptSubmit") Style(); return 0; }   // sync hook: tone line only
             string tool = S(root, "tool_name");
             string cwd = S(root, "cwd");
             string proj = "";
@@ -60,6 +61,28 @@ static class Hook
         }
         catch { }
         return 0;
+    }
+
+    // "Claude też pisze w stylu Miu" (off by default): the app keeps the tone line in data/styl.txt, empty = off.
+    // Printed as UserPromptSubmit additionalContext, so Claude sees it with each prompt. Nothing is sent anywhere.
+    static void Style()
+    {
+        string root = AppRoot();
+        if (root == null) return;
+        string f = Path.Combine(root, "data", "styl.txt");
+        if (!File.Exists(f)) return;
+        string txt = File.ReadAllText(f, Encoding.UTF8).Trim();
+        if (txt.Length == 0) return;
+        if (txt.Length > 400) txt = txt.Substring(0, 400);
+        using var ms = new MemoryStream();
+        using (var w = new Utf8JsonWriter(ms))
+        {
+            w.WriteStartObject(); w.WriteStartObject("hookSpecificOutput");
+            w.WriteString("hookEventName", "UserPromptSubmit"); w.WriteString("additionalContext", txt);
+            w.WriteEndObject(); w.WriteEndObject();
+        }
+        using var o = Console.OpenStandardOutput();
+        o.Write(ms.ToArray()); o.Flush();
     }
 
     [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int s);

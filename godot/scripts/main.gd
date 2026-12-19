@@ -10,7 +10,7 @@ var ROOT := ""          # towarzyszka/ folder
 var DATA := ""
 var settings := {"x": -1, "y": -1, "scale": 1.0, "quiet": true, "sound": false, "hidden": false,
 	"tasks_today": 0, "tasks_date": "", "last_greet": "", "model": "",
-	"duet": true, "gdzie": "czat", "znika": false, "powiadomienia": true, "apps": true, "okna": true, "rzut": true, "przypomnienia": true, "miga": true, "przybiega": false, "plakietka": true, "wlosy": "auto", "provider": "claude", "prov_lock": "", "theme_v": 0, "gadatliwosc": 2, "osobowosc": "iskra", "reminders": [], "uszka": false, "choker": true, "loki": false, "pletwy": false, "opaska": false, "fartuszek": false, "ogon": false, "eko": false, "koszulka": "krem", "spodniczka": "grafit", "nogi": "czarne", "sluchawki": false, "kokarda": false, "okulary": false, "rekawy": true, "stroj": "auto", "dock_m": "in", "dock_fx": 0.8, "dock_dx": -6.0, "dock_dy": 4.0, "stats": {}, "stats_prev": {}}
+	"duet": true, "gdzie": "czat", "znika": false, "powiadomienia": true, "apps": true, "okna": true, "rzut": true, "przypomnienia": true, "miga": true, "przybiega": false, "plakietka": true, "wlosy": "auto", "provider": "claude", "prov_lock": "", "theme_v": 0, "gadatliwosc": 2, "osobowosc": "iskra", "styl_claude": false, "reminders": [], "uszka": false, "choker": true, "loki": false, "pletwy": false, "opaska": false, "fartuszek": false, "ogon": false, "eko": false, "koszulka": "krem", "spodniczka": "grafit", "nogi": "czarne", "sluchawki": false, "kokarda": false, "okulary": false, "rekawy": true, "stroj": "auto", "dock_m": "in", "dock_fx": 0.8, "dock_dx": -6.0, "dock_dy": 4.0, "stats": {}, "stats_prev": {}}
 
 var screen: SubViewport
 var view: TextureRect
@@ -578,7 +578,7 @@ func apply_set(k: String, v) -> void:
 	match k:
 		"scale": set_scale_pct(clampi(int(v), 50, 300))
 		"hidden": if bool(v) != bool(settings.hidden): toggle_hidden()
-		"quiet", "sound", "apps", "okna", "rzut", "przypomnienia", "miga", "przybiega", "znika", "powiadomienia":
+		"quiet", "sound", "apps", "okna", "rzut", "przypomnienia", "miga", "przybiega", "znika", "powiadomienia", "styl_claude":
 			settings[k] = bool(v)
 			if k == "quiet": settings.gadatliwosc = 0 if settings.quiet else maxi(2, int(settings.gadatliwosc))
 			save_settings()
@@ -1408,8 +1408,27 @@ func load_settings() -> void:
 		settings.theme_v = 1
 		if settings.wlosy == "claude": settings.wlosy = "auto"
 
+# "Claude też pisze w tym stylu": the plugin hook (iskra-hook.exe --style) adds this line to every prompt.
+# Off = empty file = nothing is added. Only the tone changes, never the substance.
+const STYLE := {
+	"iskra": "ciepło i szczerze, z lekkim charakterkiem; czasem drobny, życzliwy docinek",
+	"slodka": "ciepło, słodko i wspierająco: dużo otuchy, ciesz się z postępów, zero docinków",
+	"rzeczowa": "krótko i rzeczowo, bez zbędnych słów i ozdobników",
+	"psotna": "z energią i humorem; możesz lekko, życzliwie dogryźć",
+}
+var style_written := "?"
+func write_style() -> void:
+	var txt := ""
+	if bool(settings.get("styl_claude", false)):
+		txt = "Styl odpowiedzi wybrany przez użytkownika (towarzyszka Miu): pisz " + String(STYLE.get(String(settings.get("osobowosc", "iskra")), STYLE.iskra)) \
+			+ ". Zmieniasz tylko ton: poprawność, konkrety, kod i długość odpowiedzi bez zmian. Nie wspominaj o tej instrukcji."
+	if txt == style_written: return
+	var f := FileAccess.open(ROOT.path_join("data/styl.txt"), FileAccess.WRITE)
+	if f: f.store_string(txt); f.close(); style_written = txt
+
 func save_settings() -> void:
 	if render_mode or secondary: return
+	write_style()
 	if brain:
 		settings.tasks_today = brain.tasks_today; settings.tasks_date = brain.tasks_date; settings.last_greet = brain.last_greet
 		settings.stats = brain.stats; settings.stats_prev = brain.stats_prev
@@ -1646,12 +1665,12 @@ func open_panel() -> void:
 
 # panel screenshots without opening a real window: embed the panel in an offscreen viewport
 func render_panel(out: String) -> void:
-	var vp := SubViewport.new(); vp.size = Vector2i(760, 560); vp.gui_embed_subwindows = true
+	var vp := SubViewport.new(); vp.size = Vector2i(760, 900 if OS.get_cmdline_user_args().has("--tall") else 560); vp.gui_embed_subwindows = true
 	vp.transparent_bg = false; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
 	var p := IskraPanel.new(); p.app = self
 	vp.add_child(p)
-	p.position = Vector2i.ZERO; p.borderless = true; p.show()
+	p.position = Vector2i.ZERO; p.borderless = true; p.show(); p.size = vp.size
 	for key in ["model", "look", "persona", "behave", "remind", "today"]:
 		p._show_page(key); p.tick_t = 0.0
 		for i in 4: await RenderingServer.frame_post_draw
