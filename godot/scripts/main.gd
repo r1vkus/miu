@@ -795,13 +795,14 @@ func setup_sounds() -> void:
 	player = AudioStreamPlayer.new()
 	add_child(player)
 	player.volume_db = -12.0
-	voice = Voice.new(); add_child(voice)
+	voice = Voice.new(); voice.app = self; add_child(voice)
 
-# her babble voice, one call per typed bubble character (bubble.gd); same rules as sound() plus its own toggle
-func voice_char(text: String, i: int) -> void:
-	if not settings.sound or not bool(settings.get("glos", true)) or render_mode or hidden_fs or brain.app_cat in GAMES: return
-	voice.configure(eff_provider(), String(settings.get("osobowosc", "iskra")))
-	voice.on_char(text, i)
+# she reads the bubble aloud (bubble.gd calls this for every line); same rules as sound() plus its own toggle
+func voice_on() -> bool:
+	return voice != null and settings.sound and bool(settings.get("glos", true)) and not render_mode and not hidden_fs and not (brain.app_cat in GAMES)
+func speak(text: String) -> void:
+	if voice_on(): voice.speak(text)
+	elif voice: voice.stop()
 
 func _make_sound(n: String) -> AudioStreamWAV:
 	if n == "pop": return _bloop()
@@ -917,7 +918,7 @@ func say(cat: String, prio: int, n: int, proj: String) -> void:
 	var l := pick_line(cat, n, proj)
 	if l == "": return
 	bubble.show_text(l, prio)
-	sound("call" if prio >= 3 else "pop")
+	if prio >= 3 or not voice_on(): sound("call" if prio >= 3 else "pop")
 
 # ---------------------------------------------------------------- emotion
 func on_emotion(e: String) -> void:
@@ -1520,19 +1521,10 @@ func run_render(args: PackedStringArray) -> void:
 			_make_sound(n).save_to_wav(ROOT.path_join("preview/sounds/%s.wav" % n))
 			print("sound ", n, " ", Time.get_ticks_msec() - t0, " ms")
 		return
+	if args.has("--voicetest"):
+		await voice_test(); return
 	if args.has("--panel"):
 		await render_panel(out); return
-	if args.has("--voices"):                                 # preview/voices/<model>_<personality>.wav: one line each
-		DirAccess.make_dir_recursive_absolute(ROOT.path_join("preview/voices"))
-		var vo := Voice.new(); add_child(vo)
-		for pv in Voice.TIMBRE:
-			for pe in Voice.STYLE:
-				vo.configure(pv, pe)
-				var t0 := Time.get_ticks_usec()
-				var line := "Gotowe! Wszystko działa, możesz sprawdzić?"
-				vo.render_line(line).save_to_wav(ROOT.path_join("preview/voices/%s_%s.wav" % [pv, pe]))
-				print("voice %s %s %.1f ms" % [pv, pe, (Time.get_ticks_usec() - t0) / 1000.0])
-		return
 	if args.has("--morph"):
 		await render_morph(out, args); return
 	if args.has("--quick"):
@@ -1565,6 +1557,32 @@ func run_render(args: PackedStringArray) -> void:
 		await render_frames(out, list); return
 	for e in list:
 		await render_one(out, e, suffix)
+
+# self-test of the voice (run with --audio-driver Dummy = silent): real clips, real service, recording in preview/voices
+func voice_test() -> void:
+	DirAccess.make_dir_recursive_absolute(ROOT.path_join("preview/voices"))
+	if voice == null: setup_sounds()
+	var bus := AudioServer.bus_count; AudioServer.add_bus(bus); AudioServer.set_bus_name(bus, "test")
+	var rec := AudioEffectRecord.new(); AudioServer.add_bus_effect(bus, rec); voice.player.bus = "test"
+	for c in [["claude", "iskra", "Godzina roboty. Wstań na chwilę."], ["claude", "slodka", "Godzina roboty. Wstań na chwilę."], ["claude", "iskra", "Za 15 min: przerwa"],
+			["claude", "iskra", "Gotowe ✓ projekt%d" % (randi() % 900)], ["claude", "iskra", "zzz…"], ["codex", "iskra", "Ej!"], ["gemini", "iskra", "Ooo, robimy grę. Lubię to."],
+			["deepseek", "iskra", "Dobry commit. Serio."], ["qwen", "iskra", "Hm? Coś chcesz?"], ["grok", "iskra", "Testujesz grę? Szukaj bugów!"], ["inny", "iskra", "Hej!"]]:
+		apply_set("model", c[0]); settings.osobowosc = c[1]
+		rec.set_recording_active(true)
+		bubble.show_text(c[2], 2); voice.speak(c[2])
+		var t0 := Time.get_ticks_msec(); var last := t0; var start := -1; var stop_at := -1; var typed := -1; var mouth := 0.0; var gone := -1
+		while Time.get_ticks_msec() - t0 < 12000 and gone < 0:
+			await get_tree().process_frame
+			var now := Time.get_ticks_msec(); var dt := (now - last) / 1000.0; last = now
+			t += dt; step(dt)
+			if start < 0 and voice.player.playing: start = now - t0
+			if start >= 0 and stop_at < 0 and not voice.player.playing: stop_at = now - t0
+			if typed < 0 and bubble.shown >= bubble.text.length(): typed = now - t0
+			if not bubble.active: gone = now - t0
+		rec.set_recording_active(false)
+		var w := rec.get_recording()
+		if w: w.save_to_wav(ROOT.path_join("preview/voices/test_%s_%s_%s.wav" % [c[0], c[1], c[2].md5_text().left(4)]))
+		print("VOICE %s/%s \"%s\" start %d end %d typed %d gone %d %s" % [c[0], c[1], c[2], start, stop_at, typed, gone, "BAD" if c[2] != "zzz…" and (start < 0 or stop_at < 0 or gone < stop_at) else "ok"])
 
 func render_duet(out: String) -> void:
 	settings.duet = true; settings.gdzie = "wszedzie"; settings.prov_lock = ""; settings.plakietka = true

@@ -17,3 +17,5 @@ preview/3d/frames/
 preview/glasses/
 preview/sounds/
 preview/voices/
+/glos/
+__pycache__/

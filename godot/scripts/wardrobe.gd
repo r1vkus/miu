@@ -123,8 +123,13 @@ func _apron() -> void:
 	# rings: y, rx, rz, z offset, pleat
 	var rings := Props.lr([[0.86, 0.168, 0.128], [0.8, 0.196, 0.154], [0.75, 0.21, 0.167], [0.712, 0.22, 0.176]])
 	var frill := Props.lr([[0.716, 0.222, 0.178], [0.697, 0.236, 0.19]])
+	var edge := p.toon_ink(WHITE)                                    # own material: the ink lines need its pleat count
+	edge.set_shader_parameter("shade_color", Color(0.93, 0.94, 1.0)); edge.set_shader_parameter("shade_warm", Color(0.92, 0.94, 1.0))
+	panel.set_shader_parameter("ink_lines", Vector4(0, rings.size() - 1, 40, 0))
+	edge.set_shader_parameter("ink_lines", Vector4(0, 1, 64, 1))
+	for m in [panel, edge]: (m.next_pass as ShaderMaterial).set_shader_parameter("ink_scale", 0.0)
 	_skinned_arc(rings, panel, 0.023, 40, 0.75, 0.0)
-	_skinned_arc(frill, panel, 0.025, 64, 0.81, 0.004)
+	_skinned_arc(frill, edge, 0.025, 64, 0.81, 0.004)
 	# big bow at the back of the waist
 	var att := BoneAttachment3D.new(); att.bone_name = Rig.B.hips; rig.skel.add_child(att)
 	var bow := _local_root(att, "hips", Vector3(0, 0.86, -0.135), Basis(Vector3.UP, PI))
@@ -156,7 +161,7 @@ func _skinned_arc(rings: Array, mat: Material, grow: float, N: int, half: float,
 			var q := [grid[i][k], grid[i + 1][k], grid[i + 1][k + 1], grid[i][k + 1]]
 			var n: Vector3 = ((q[1] as Vector3) - (q[0] as Vector3)).cross((q[2] as Vector3) - (q[0] as Vector3)).normalized()
 			for tr in [[0, 1, 2], [0, 2, 3]]:
-				for j in [tr[0], tr[2], tr[1]]: p._rv(st, q[j], n, true, bones, 0.87, Props.ly(0.668))     # clockwise = front
+				for j in [tr[0], tr[2], tr[1]]: st.set_uv([Vector2(k, i), Vector2(k, i + 1), Vector2(k + 1, i + 1), Vector2(k + 1, i)][j]); p._rv(st, q[j], n, true, bones, 0.87, Props.ly(0.668))     # clockwise = front
 	var mi := MeshInstance3D.new(); mi.mesh = p.draped_mesh(st.commit().surface_get_arrays(0), true); mi.material_override = mat
 	p.skirt_mis.append(mi)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

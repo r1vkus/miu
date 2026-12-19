@@ -197,7 +197,7 @@ func _skirt() -> void:
 	for b in skin_bones: skirt_skin.add_bind(b, sk.get_bone_global_rest(b).affine_inverse())
 	# rings: y, rx, rz, cz, pleat depth
 	# starts hidden under the long T-shirt (hem at y~0.83, rx 0.174, rz 0.129) and flares out below it
-	var rings := [[0.87, 0.15, 0.112, 0.0, 0.0], [0.83, 0.183, 0.139, 0.0, 0.006], [0.78, 0.198, 0.152, 0.0, 0.016],
+	var rings := [[0.87, 0.15, 0.112, 0.0, 0.0], [0.83, 0.189, 0.149, 0.0, 0.006], [0.78, 0.201, 0.159, 0.0, 0.015],
 		[0.735, 0.212, 0.165, 0.0, 0.024], [0.705, 0.22, 0.172, 0.0, 0.028], [0.688, 0.224, 0.176, 0.0, 0.029]]
 	rings = lr(rings)
 	var hem_from := 4
@@ -206,16 +206,19 @@ func _skirt() -> void:
 	var cloth := toon(Color("4b4456"), true, Color(0.14, 0.11, 0.15))
 	cloth.set_shader_parameter("shade_color", Color(0.7, 0.64, 0.78))
 	skirt_cloth = cloth
+	cloth.set_shader_parameter("ink_lines", Vector4(2, hem_from, 0, 0))
 	(cloth.next_pass as ShaderMaterial).set_shader_parameter("width_px", 0.7)
 	(cloth.next_pass as ShaderMaterial).set_shader_parameter("ink_scale", 0.0)
 	skirt_hem = _acc(toon(TERRA, true, Color(0.3, 0.1, 0.06)))
 	(skirt_hem.next_pass as ShaderMaterial).set_shader_parameter("ink_scale", 0.0)
+	skirt_hem.set_shader_parameter("ink_lines", Vector4(0, 1, 0, 0))
 	_skinned(body, cloth); _skinned(hem, skirt_hem)
 	# white petticoat frill peeking out under the hem (fine zigzag = ruffles)
-	var frill_rings := lr([[0.7, 0.214, 0.167, 0.0, 0.004], [0.676, 0.232, 0.183, 0.0, 0.01], [0.662, 0.242, 0.19, 0.0, 0.012]])
+	var frill_rings := lr([[0.7, 0.198, 0.15, 0.0, 0.004], [0.684, 0.205, 0.157, 0.0, 0.008], [0.662, 0.222, 0.174, 0.0, 0.012]])     # stays inside the hem pleats, else it pokes through
 	var frill := toon(Color("eef3ff"), true, Color(0.45, 0.32, 0.3))
 	(frill.next_pass as ShaderMaterial).set_shader_parameter("width_px", 0.6)
 	(frill.next_pass as ShaderMaterial).set_shader_parameter("ink_scale", 0.0)
+	frill.set_shader_parameter("ink_lines", Vector4(0, 2, 0, 0))
 	_skinned(_ring_mesh(frill_rings, 0, 2, 0.0, 96, true), frill)
 	_bow()
 
@@ -362,7 +365,8 @@ func _ring_mesh1(rings: Array, a: int, b: int, pleat_shift: float, N: int, skinn
 			var p10: Vector3 = grid[i + 1][k]; var p11: Vector3 = grid[i + 1][k + 1]
 			for tri in [[p00, p10, p11], [p00, p11, p01]]:
 				var n: Vector3 = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalized()
-				for j in [0, 2, 1]: _rv(st, tri[j], n, skinned, bones, y_top, y_hem)     # one side, clockwise = Godot front face (shaders draw both sides)
+				var uv := [Vector2(k, i), Vector2(k, i + 1), Vector2(k + 1, i + 1)] if tri[1] == p10 else [Vector2(k, i), Vector2(k + 1, i + 1), Vector2(k + 1, i)]
+				for j in [0, 2, 1]: st.set_uv(uv[j]); _rv(st, tri[j], n, skinned, bones, y_top, y_hem)     # one side, clockwise = Godot front face (shaders draw both sides)
 	return st.commit()
 
 func _rv(st: SurfaceTool, v: Vector3, n: Vector3, skinned: bool, bones: PackedInt32Array, y_top: float, y_hem: float) -> void:

@@ -365,7 +365,7 @@ func _page_behave(p: VBoxContainer) -> void:
 	_toggle(c2, "Można nią rzucać", "Złap, rozpędź i puść.", "rzut")
 	var c3 := _card(p, "Inne")
 	_toggle(c3, "Dźwięki", "Dzwonek, gdy gotowe, czeka albo coś padło.", "sound")
-	_toggle(c3, "Głos", "Słodkie gaworzenie przy dymkach. Barwa zależy od modelu AI, melodia od charakteru. Działa, gdy dźwięki są włączone.", "glos")
+	_toggle(c3, "Głos", "Czyta na głos to, co jest w dymku. Każdy model AI ma inny głos. Działa, gdy dźwięki i dymki są włączone.", "glos")
 	_toggle(c3, "Uruchamiaj z Windows", "", "autostart")
 
 func _page_remind(p: VBoxContainer) -> void:

@@ -22,13 +22,23 @@ var ui := 1.0
 var max_w := 200.0
 var font_size := 13
 var last_char := -1
+var cps := 26.0          # typing speed (chars/s); follows the voice when she reads the line aloud
+var typed_at := 0.0
 
 func show_text(t: String, p: int) -> void:
 	if not visible: return
 	text = t; prio = p; shown = 0.0; age = 0.0; active = true; last_char = -1
 	hold = 2.6 + t.length() * 0.055
 	pop = 0.0; pop_v = 0.0
+	cps = 26.0; typed_at = 0.0
 	_wrap()
+	app.speak(t)
+
+# the voice for this line starts now and lasts dur seconds
+func follow_speech(dur: float) -> void:
+	cps = clampf((text.length() - shown) / maxf(0.2, dur * 0.94), 7.0, 45.0)
+	var left := text.length() - shown
+	hold = maxf(hold, 1.8 + (maxf(0.0, dur - left / cps) if left > 0.0 else age - typed_at + dur))     # never fade mid-sentence
 
 var last_rect := Rect2()    # where the card was drawn (BASE units) - main.gd keeps it visible/clickable
 
@@ -52,14 +62,12 @@ func tick(dt: float) -> void:
 	age += dt
 	var total := text.length()
 	if shown < total:
-		shown = minf(total, shown + dt * 26.0)
+		shown = minf(total, shown + dt * cps); typed_at = age
 		var ci := int(shown) - 1
 		if ci != last_char and ci >= 0 and ci < total:
 			last_char = ci
 			app.face.say_char(text[ci])
-			app.voice_char(text, ci)
-	var typed_at := total / 26.0
-	if active and age > typed_at + hold: active = false
+	if active and shown >= total and age > typed_at + hold: active = false
 	alpha = lerpf(alpha, 1.0 if active else 0.0, 1.0 - exp(-dt * (14.0 if active else 7.0)))
 	var g := 1.0 if active else 0.85
 	pop_v += ((g - pop) * 380.0 - pop_v * 20.0) * dt

@@ -279,7 +279,7 @@ func info(text: String, prio: int) -> bool:
 		if info_flip: return false
 	if app.bubble.busy() and app.bubble.prio > prio: return true
 	app.bubble.show_text(text.left(70), prio)
-	app.sound("call" if prio >= 3 else "pop")
+	if prio >= 3 or not app.voice_on(): app.sound("call" if prio >= 3 else "pop")
 	return true
 
 # the most relevant session for the badge: waiting > error > working (longest) > freshly done
