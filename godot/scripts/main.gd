@@ -364,6 +364,12 @@ func build_scene() -> void:
 	curls.set_on(bool(settings.loki) and not OS.get_cmdline_user_args().has("--stock"))     # apply_outfit() corrects it per model
 	cam = Camera3D.new(); cam.fov = 19.0; world.add_child(cam)
 	place_camera()
+	# inner ink lines (ink_depth.gdshader)
+	var ih := BoneAttachment3D.new(); ih.bone_name = Rig.B.head; rig.skel.add_child(ih)
+	var iq := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(2, 2); iq.mesh = qm
+	var im := ShaderMaterial.new(); im.shader = preload("res://shaders/ink_depth.gdshader"); im.render_priority = -100
+	iq.material_override = im; iq.extra_cull_margin = 16000.0; iq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ih.add_child(iq)
 	fx = Fx.new(); fx.app = self; screen.add_child(fx)
 	bubble = Bubble.new(); bubble.app = self; screen.add_child(bubble)
 	badge = Badge.new(); badge.app = self; screen.add_child(badge)
@@ -373,6 +379,7 @@ func build_scene() -> void:
 	set_accent(String(settings.provider))
 	set_hair(hk)
 	apply_outfit()
+	update_ink()
 	brain = Brain.new(self)
 	brain.tasks_today = int(settings.tasks_today); brain.tasks_date = settings.tasks_date; brain.last_greet = settings.last_greet
 	brain.stats = settings.stats if typeof(settings.stats) == TYPE_DICTIONARY else {}
@@ -742,8 +749,9 @@ var ink_edge: ColorRect
 func update_ink() -> void:
 	for girl in [self, duet.partner]:
 		if girl and girl.ink_edge: girl.ink_edge.visible = bool(settings.get("kontur", true))
+	get_tree().set_group("ink_only", "visible", bool(settings.get("kontur", true)))
 	RenderingServer.global_shader_parameter_set("ink_on", 1.0 if bool(settings.get("kontur", true)) else 0.0)
-	RenderingServer.global_shader_parameter_set("ink_px", maxf(1.5, 1.9 * float(settings.scale)))      # render-target px (2x supersampled)
+	RenderingServer.global_shader_parameter_set("ink_px", maxf(1.3, 1.5 * float(settings.scale)))      # render-target px (2x supersampled)
 
 func set_scale_pct(p: int) -> void:
 	settings.scale = p / 100.0

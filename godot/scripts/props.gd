@@ -462,6 +462,9 @@ func _hairclip() -> void:
 	clip_mat = toon(Color("9fc0ff"), true, Color(0.12, 0.18, 0.42))      # pale-blue star clip (whale-chan palette)
 	clip_mat.set_shader_parameter("unlit", 1.0)
 	mesh(star, clip_mat, root)
+	# flat star: a hull has nothing to push out, so the ink line is a slightly bigger black star right behind it
+	var black := StandardMaterial3D.new(); black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; black.albedo_color = Color(0.026, 0.02, 0.022)
+	var back := mesh(_star_mesh(0.0335, 0.0112, 0.003), black, root, Vector3(0, 0, 0.0015)); back.add_to_group("ink_only")
 	var small := _star_mesh(0.010, 0.003, 0.004)
 	var small_mat := toon(Color("f2c25c"), true, Color(0.35, 0.2, 0.05))
 	(small_mat.next_pass as ShaderMaterial).set_shader_parameter("ink_scale", 0.0)

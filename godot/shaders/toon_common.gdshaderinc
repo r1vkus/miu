@@ -95,6 +95,14 @@ vec3 accent_swap(vec3 c) {
 }
 
 // wardrobe: the cream shirt (Tops) and the charcoal stockings (Body) recoloured, keeping the painted shading
+global uniform float ink_on;
+global uniform float ink_px;
+// ink style: a drawn line where the painted value d crosses zero (d in metres on the body)
+float paint_line(float d, float w) {
+	float fw = clamp(fwidth(d), 1e-5, 0.006);
+	return ink_on * (1.0 - smoothstep(w - 0.5, w + 0.5, abs(d) / fw));
+}
+const vec3 INK_C = vec3(0.002, 0.0015, 0.0017);
 uniform vec4 cloth_to : source_color = vec4(1.0);
 uniform float cloth_on = 0.0;
 uniform vec4 legs_to : source_color = vec4(0.03, 0.02, 0.03, 1.0);
@@ -132,6 +140,7 @@ vec3 outfit_swap2(vec3 c, bool shade) {
 		} else {
 			c = vec3(0.97, 0.97, 1.0) * clamp(l / 0.85, 0.9, 1.05);                                 // white cuff
 		}
+		c = mix(c, INK_C, paint_line(v_restx - sleeve_x.y, ink_px * 0.35));
 	}
 	return c;
 }
@@ -157,6 +166,7 @@ vec3 top_details(vec3 c) {
 	if (front && y < 1.17 && y > 0.9) {
 		float by = mod(y - 0.905, 0.065) - 0.0325;
 		if (length(vec2(x, by)) < 0.009) c = trim_col.rgb * (length(vec2(x, by)) < 0.005 ? 1.08 : 0.85) * l;
+		c = mix(c, INK_C, paint_line(length(vec2(x, by)) - 0.0095, ink_px * 0.25));
 	}
 	// light blue hem band + gold line at the waist end of the top
 	if (y < 0.905 && x < 0.2) {
@@ -169,6 +179,8 @@ vec3 top_details(vec3 c) {
 		c *= 1.0 - 0.16 * (1.0 - smoothstep(0.001, 0.006, abs(dart)));
 		if (x < 0.019 && y < 1.18) c *= 0.88;
 	}
+	if (x > 0.25) c = mix(c, INK_C, paint_line(x - 0.275, ink_px * 0.35));      // ribbed edge of the puff sleeve
+	if (x < 0.2) c = mix(c, INK_C, max(paint_line(y - edge, ink_px * 0.35), paint_line(y - 0.905, ink_px * 0.35)));
 	return c;
 }
 vec3 outfit_swap(vec3 c) { return outfit_swap2(c, false); }
