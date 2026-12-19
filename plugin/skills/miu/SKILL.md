@@ -18,10 +18,11 @@ App: `<MIU>` (Godot). She reacts to Claude Code hooks and to which app is in the
 ## Personality and lines
 - File: `<MIU>\godot\data\osobowosc.json` (`opis` = character, `linie` = lines per situation).
 - The app reloads it by itself within ~3 s of saving (she reacts with "reload" lines). No restart needed.
-- Keep her voice close to Claude's own way of talking: warm, curious, honest, a bit of soft-tsundere teasing; casual Polish.
-- Rules: max ~8 words per line, at least 6 variants per category, no cringe, nothing 18+, no gendered verb forms about the user
+- Voice: a friend on the couch next to you. Ordinary spoken Polish, whole sentences, half-words, mild grumbling and teasing.
+  Never slogans ("Zielono! Wiedziałam."), "Serio.", "Szacun", motivational lines or programmer jokes: the user calls that AI-sounding.
+- Rules: max ~8 words per line, at least 4 variants per category, no cringe, nothing 18+, no gendered verb forms about the user
   (write "Już na nogach?" instead of "Wstałeś?"). Keep every existing category key (the app looks them up by name);
-  `{n}` / `{p}` placeholders = number / project name where already used.
+  `{n}` = number, only in `milestone`; do not use `{p}`.
 - Validate after editing: `node -e "JSON.parse(require('fs').readFileSync('<MIU>/godot/data/osobowosc.json','utf8'))"`.
 
 ## Live control (local UDP, app must be running)

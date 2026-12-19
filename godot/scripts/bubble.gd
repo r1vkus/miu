@@ -22,7 +22,7 @@ var ui := 1.0
 var max_w := 200.0
 var font_size := 13
 var last_char := -1
-var cps := 26.0          # typing speed (chars/s); follows the voice when she reads the line aloud
+var cps := 26.0          # typing speed (chars/s)
 var typed_at := 0.0
 
 func show_text(t: String, p: int) -> void:
@@ -32,13 +32,6 @@ func show_text(t: String, p: int) -> void:
 	pop = 0.0; pop_v = 0.0
 	cps = 26.0; typed_at = 0.0
 	_wrap()
-	app.speak(t)
-
-# the voice for this line starts now and lasts dur seconds
-func follow_speech(dur: float) -> void:
-	cps = clampf((text.length() - shown) / maxf(0.2, dur * 0.94), 7.0, 45.0)
-	var left := text.length() - shown
-	hold = maxf(hold, 1.8 + (maxf(0.0, dur - left / cps) if left > 0.0 else age - typed_at + dur))     # never fade mid-sentence
 
 var last_rect := Rect2()    # where the card was drawn (BASE units) - main.gd keeps it visible/clickable
 

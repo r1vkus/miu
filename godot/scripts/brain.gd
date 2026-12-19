@@ -279,7 +279,7 @@ func info(text: String, prio: int) -> bool:
 		if info_flip: return false
 	if app.bubble.busy() and app.bubble.prio > prio: return true
 	app.bubble.show_text(text.left(70), prio)
-	if prio >= 3 or not app.voice_on(): app.sound("call" if prio >= 3 else "pop")
+	app.sound("call" if prio >= 3 else "pop")
 	return true
 
 # the most relevant session for the badge: waiting > error > working (longest) > freshly done
@@ -424,7 +424,7 @@ static func _dur(x: float) -> String:
 	return "%d min" % m if m < 60 else "%dh%02d" % [m / 60, m % 60]
 
 func summary(st: Dictionary, label: String) -> String:
-	if st.is_empty() or float(st.get("tasks", 0)) + float(st.get("focus", 0)) == 0.0: return label + ": jeszcze nic. Spokojnie."
+	if st.is_empty() or float(st.get("tasks", 0)) + float(st.get("focus", 0)) == 0.0: return label + " jeszcze nic nie zrobiliśmy."
 	var parts := ["%d zad." % int(st.tasks)]
 	if float(st.secs) >= 60.0: parts.append("Claude " + _dur(float(st.secs)))
 	if float(st.commits) > 0: parts.append("%d commit." % int(st.commits))

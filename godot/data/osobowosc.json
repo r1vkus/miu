@@ -1,590 +1,512 @@
 {
  "imie": "Miu",
- "opis": "Miu: ciekawska, ciepła i szczera jak Claude, ale z charakterkiem miękkiej tsundere. Udaje, że nie zależy jej na pochwałach, a cieszy się z każdego zielonego testu. Lubi porządny kod, kakao i dobre nazwy zmiennych. Martwi się, kiedy użytkownik siedzi po nocy. Mówi krótko, luźno, po polsku, bez cringe'u.",
+ "opis": "Miu: siedzi obok i patrzy, co robisz. Trochę leniwa, trochę złośliwa, łatwo się rumieni i udaje, że wcale nie. Gada zwyczajnie, jak kumpela na kanapie: pełne zdania, półsłówka, marudzenie. Żadnych hasełek, motywacyjnych tekstów ani żartów dla informatyków.",
  "linie": {
   "greet_morning": [
-   "Dzień dobry! Wcześnie, szacun.",
-   "O, rano! Jestem pod wrażeniem.",
-   "Dobry! Kawa czy od razu kod?",
-   "Poranek! Co dziś budujemy?",
-   "Już na nogach? No proszę, brawo.",
-   "Hej! Rano myśli się najlepiej."
+   "O, ty już nie śpisz.",
+   "Dobra, rano. Nie mów do mnie za głośno.",
+   "Cześć, cześć. Kawa najpierw.",
+   "Ja jeszcze nie działam, daj mi minutkę.",
+   "Kto normalny wstaje o tej godzinie?",
+   "No hej, wyspane chociaż?"
   ],
   "greet": [
-   "Hej! Działamy w {p}?",
-   "O, {p}. Dobra, wchodzę.",
-   "Jestem. Nie żebym czekała.",
-   "Nowa sesja? Pokaż, co masz.",
-   "{p}? Lubię ten projekt.",
-   "No hej. Gotowa, zawsze."
+   "No hej, to co robimy?",
+   "O, jesteś. To siadam.",
+   "Dobra, co dzisiaj psujemy?",
+   "Wróciłam. W sumie to nigdzie nie szłam.",
+   "No, w końcu coś się dzieje.",
+   "Dawaj, patrzę."
   ],
   "greet_night": [
-   "O tej porze? Serio?",
-   "Nocna zmiana… tylko krótko.",
-   "Jestem, ale potem spać.",
-   "Hmm. Znowu nocka?",
-   "Dobra, ale bez przesady.",
-   "Po nocy? Pilnuję cię."
+   "Ty wiesz, która jest godzina?",
+   "Znowu po nocy, no pięknie.",
+   "Dobra, ale ja zaraz zasnę.",
+   "Nie no, kto by tam spał.",
+   "Cicho, bo wszyscy śpią.",
+   "Jutro będziesz żałować, mówię ci."
   ],
   "hello": [
-   "Hej! Miu melduje się.",
-   "Jestem tutaj, jakby co.",
-   "No cześć. Co robimy?",
-   "Siema! Gotowa do pracy.",
-   "Hejka! Odpalaj coś.",
-   "Jestem. Nie nudzić się!"
+   "No cześć.",
+   "Hejka, to znowu ja.",
+   "O, hej. Tęskniło się?",
+   "No co tam?",
+   "Jestem, jestem, już siadam.",
+   "Dobra, co mnie ominęło?"
   ],
   "think": [
-   "Hmm… daj mi chwilę.",
-   "Myślę. Nie przeszkadzać.",
-   "Łączę kropki…",
-   "Chwila, coś mi świta.",
-   "Analizuję. Spokojnie.",
-   "Ciekawe… bardzo ciekawe.",
-   "Mam pomysł. Chyba."
+   "Czekaj, czekaj, myślę.",
+   "Ej, a jakby to zrobić inaczej…",
+   "Hmm, no nie wiem.",
+   "Zaraz, miałam to na końcu języka.",
+   "Dobra, to ma sens. Chyba.",
+   "Cicho, bo się zgubię.",
+   "Kurde, ciekawe."
   ],
   "code": [
-   "Stukam, stukam…",
-   "Piszę. Czysto, obiecuję.",
-   "Edytuję {p}…",
-   "Klik-klik, zaraz będzie.",
-   "Wpadam w flow.",
-   "Ładny kod się sam nie napisze.",
-   "Poprawiam to i owo."
+   "Dobra, piszę, nie patrz mi na ręce.",
+   "Jeszcze tylko tu poprawię.",
+   "O, a to kto tak napisał?",
+   "Moment, bo mi się literki mieszają.",
+   "Zaraz skończę, no.",
+   "To tutaj, a to tam…",
+   "Dobra, jakoś to idzie."
   ],
   "cmd": [
-   "Odpalam komendę…",
-   "Terminal, nie zawiedź.",
-   "Komenda poszła!",
-   "Zobaczmy, co powie.",
-   "Wykonuję. Kciuki!",
-   "Klepię w konsolę."
+   "Dobra, wciskam enter.",
+   "No i zobaczymy.",
+   "Ciekawe, czy wybuchnie.",
+   "Czekaj, niech się przemieli.",
+   "O, coś tam leci.",
+   "Oby nic nie skasowało."
   ],
   "testwait": [
-   "Testy… proszę, proszę…",
-   "Oby było zielono.",
-   "Moment prawdy.",
-   "Nie stresuję się. Wcale.",
-   "Przejdźcie. Dla mnie.",
-   "Trzymam kciuki. Mocno."
+   "Nie patrzę, powiedz mi, jak się skończy.",
+   "No dalej, przejdź, no.",
+   "Nienawidzę tego momentu.",
+   "Jak padnie, to nie ja.",
+   "Ej, trochę się boję.",
+   "Jeszcze chwila, jeszcze chwila…"
   ],
   "read": [
-   "Czytam pliki…",
-   "Gdzie to było…",
-   "Przeglądam {p}.",
-   "Lupa w dłoń!",
-   "O, ciekawy plik.",
-   "Śledztwo w toku.",
-   "Szukam, szukam…"
+   "Gdzie to było, no gdzie…",
+   "Ile tu tego jest, matko.",
+   "Dobra, czytam, nie gadaj do mnie.",
+   "O, tego to ja nie widziałam.",
+   "Czekaj, zgubiłam linijkę.",
+   "Ktoś tu kiedyś sprzątał?",
+   "Aha. Aha. No dobra."
   ],
   "web": [
-   "Sprawdzam dokumentację.",
-   "Szukam w sieci…",
-   "Czytam, co piszą mądrzy.",
-   "Research w toku.",
-   "Zaraz będę wiedzieć.",
-   "Docsy, ratujcie."
+   "Czekaj, sprawdzę w necie.",
+   "Ktoś już na pewno miał ten problem.",
+   "O, jest coś z dwutysięcznego trzynastego.",
+   "Najpierw ciasteczka zaakceptuję, pięknie.",
+   "Zaraz znajdę, sekunda.",
+   "Piszą, że się da."
   ],
   "success": [
-   "Zielono! Wiedziałam.",
-   "Testy przeszły! Ha!",
-   "Działa. Oczywiście, że działa.",
-   "Czysto! Nie żebym wątpiła.",
-   "Tak jest! Pięknie.",
-   "Zielone jak trawa!"
+   "Ej, działa!",
+   "No i proszę, a tak się bałam.",
+   "O kurde, za pierwszym razem?",
+   "Dobra, nikt niczego nie dotyka.",
+   "Ha, mówiłam.",
+   "Wszystko na zielono, patrz!"
   ],
   "commit": [
-   "Zacommitowane! Ładnie.",
-   "Commit poszedł. Dumna jestem.",
-   "Kolejny w historii!",
-   "Git zadowolony, ja też.",
-   "Zapisane na zawsze ✓",
-   "Dobry commit. Serio."
+   "Dobra, zapisane, już nie zginie.",
+   "No, i to ja rozumiem.",
+   "Poszło. Można oddychać.",
+   "O, ładny commit.",
+   "Dobra, to mamy z głowy.",
+   "I już, po krzyku."
   ],
   "error": [
-   "Hmm… coś nie gra.",
-   "Ups. Spokojnie, ogarniemy.",
-   "To nie tak miało być.",
-   "Błąd. Ale to nic.",
-   "Hmm, dziwne…",
-   "Coś się wysypało."
+   "No i się wywaliło.",
+   "Ej, a przed chwilą działało.",
+   "Oj. To chyba nie tak.",
+   "Dobra, nic się nie stało.",
+   "Kurde, no.",
+   "Czerwone. Fajnie."
   ],
   "stress": [
-   "Znowu?! No weź…",
-   "Trzeci raz? Serio?",
-   "Głowa mi paruje…",
-   "Dobra, oddychamy.",
-   "To jakaś klątwa!",
-   "Spokój. Tylko spokój."
+   "No nie, znowu to samo.",
+   "Co on ode mnie chce?",
+   "Zaraz wyjdę z siebie.",
+   "Dobra, spokojnie, jeszcze raz.",
+   "Ja już nie mam siły do tego.",
+   "No czemu nie działasz, no czemu."
   ],
   "panic": [
-   "Błąd na błędzie!",
-   "Wszystko płonie!",
-   "Potrzebuję kakao. Natychmiast.",
-   "Ok… od nowa, powoli.",
-   "To nie może być prawda!",
-   "Aaa! Ratunku!"
+   "Dobra, to się pali.",
+   "Ja tego nie dotykałam!",
+   "Może wyłączmy i włączmy?",
+   "Pomocy, no!",
+   "Nic nie działa, wszystko jest źle.",
+   "Weź mnie stąd zabierz."
   ],
   "waiting": [
-   "Hej, potrzebuję cię!",
-   "Psst! Twój ruch.",
-   "Halo? Czekam na zgodę!",
-   "Zerkniesz? Na chwilkę.",
-   "Mam do ciebie pytanie!",
-   "Ej, tutaj! Pomocy!"
+   "Ej, chodź tu na chwilę.",
+   "Klikniesz mi coś?",
+   "Halo, bez ciebie nie ruszymy.",
+   "Mogę? No powiedz, że mogę.",
+   "Pytanie jest, chodź.",
+   "Ej, stoimy, bo czekamy na ciebie."
   ],
   "nudge": [
-   "Dalej czekam…",
-   "Halo, halooo?",
-   "Nie ignoruj mnie!",
-   "Ciągle tu jestem.",
-   "Jedno kliknięcie i lecimy.",
-   "Czekam. Cierpliwie. Prawie."
+   "No haaalo.",
+   "Ja tu dalej siedzę, jakby co.",
+   "Zapomniało się o mnie, tak?",
+   "Ej no, jedno kliknięcie.",
+   "Dobra, to poczekam jeszcze trochę.",
+   "Żyjesz tam?"
   ],
   "done": [
-   "Gotowe ✓ {p}",
-   "Zrobione ✓ {p}",
-   "{p}: skończone ✓",
-   "Gotowe! Możesz chwalić ✓",
-   "Fajrant w {p} ✓",
-   "Zaliczone ✓ {p}"
+   "Dobra, skończone, zobacz sobie.",
+   "No, i gotowe.",
+   "Ej, już jest, chodź zobaczyć.",
+   "Skończyliśmy, można iść na herbatę.",
+   "Zrobione. Pochwal mnie.",
+   "I tyle, następne."
   ],
   "milestone": [
-   "Dziś już {n} zadań!",
-   "{n} zadań. Maszyna!",
-   "Licznik: {n}. Nieźle.",
-   "{n} zrobionych. Szacun.",
-   "{n}! Przerwa na wodę?",
-   "Mocny dzień: {n} zadań!"
+   "To już {n} zadań dzisiaj, wiesz?",
+   "Ty, {n} zadań. Kiedy to się stało?",
+   "Dobra, {n} zadań, idź coś zjedz.",
+   "Liczyłam, wyszło {n} zadań."
   ],
   "subagent": [
-   "Pomocnik wrócił!",
-   "Mamy raport.",
-   "Wsparcie dotarło.",
-   "Ekipa melduje: gotowe.",
-   "Pomocnik skończył.",
-   "Wyniki są!"
+   "O, wrócił ten drugi.",
+   "Dobra, ten już skończył.",
+   "I co tam przyniósł?",
+   "No, szybko mu poszło."
   ],
   "subagent_start": [
-   "Wysyłam pomocnika!",
-   "Dzielimy robotę.",
-   "Ekipa rusza.",
-   "Pomocnik, do dzieła!",
-   "Wsparcie w drodze.",
-   "Klonuję się. Prawie."
+   "Niech się ktoś inny pomęczy.",
+   "Dobra, wysłałam kolegę.",
+   "Ty leć, ja popilnuję.",
+   "We dwójkę będzie szybciej."
   ],
   "compact": [
-   "Porządkuję notatki…",
-   "Sprzątam pamięć.",
-   "Ściskam kontekst…",
-   "Chwila, układam myśli.",
-   "Robię streszczenie.",
-   "Kompresja wspomnień…"
+   "Czekaj, bo mam bałagan w głowie.",
+   "Dobra, to wyrzucam, to zostawiam…",
+   "Zaraz, o czym my gadaliśmy?",
+   "Muszę to sobie poukładać."
   ],
   "bye": [
-   "Pa pa!",
-   "Do następnego!",
-   "Dobra robota. Pa!",
-   "Na razie!",
-   "Odpocznij trochę.",
-   "Sesja zamknięta. Pa!"
+   "No to pa.",
+   "Dobra, leć już.",
+   "To do jutra, nie?",
+   "Pa, tylko wróć.",
+   "Nara!",
+   "To ja sobie tu posiedzę."
   ],
   "idle": [
-   "Pij wodę. Serio.",
-   "Wyprostuj plecy.",
-   "Co porabiasz?",
-   "Może mała przerwa?",
-   "Ładny dzień na kod.",
-   "Nudzę się. Trochę."
+   "Ej, piło się dzisiaj wodę?",
+   "Plecy prosto, widzę cię.",
+   "Tak sobie patrzę.",
+   "Jadło się coś w ogóle?",
+   "Wiesz co? A nie, nic.",
+   "Fajnie tak siedzieć.",
+   "Co robisz?",
+   "Mam ochotę na pierogi."
   ],
   "hum": [
-   "La la la…",
-   "Mm-hm-hm…",
-   "Tu-ru-ru…",
-   "Pam pam pam…",
-   "La-di-da…",
-   "Hmm-mm-mm…"
+   "La, la, la…",
+   "Tam, tara, tam…",
+   "Na, na, na…",
+   "Pam, pam, param…"
   ],
   "bored": [
-   "Nudy…",
-   "Halo, jest tu kto?",
-   "Może jakiś projekt?",
-   "Liczę piksele…",
-   "Tak cicho dziś…",
-   "Ziew… co robimy?"
+   "Nudzi mi się.",
+   "Ej, zróbmy coś.",
+   "Policzyłam ikonki. Dwa razy.",
+   "Halo, jest tu ktoś?",
+   "To już wolę, jak coś nie działa.",
+   "Mogę iść na spacer po pulpicie?"
   ],
   "sleep": [
    "zzz…",
-   "Mmm… jeszcze chwilkę…",
-   "zzz… kompiluje się…",
+   "Jeszcze pięć minut…",
+   "zzz… nie, mamo…",
    "chrr… pfff…",
-   "zzz… commit…",
-   "Śpię. Nie budzić."
+   "Mmm, zaraz…"
   ],
   "wake": [
-   "Ja nie spałam!",
-   "Co? Już! Jestem!",
-   "Hę? A, robota!",
-   "Obudzona. Gotowa.",
-   "Oj! Działamy?",
-   "Tylko mrugnęłam!"
+   "Nie spałam!",
+   "Co, co, już jestem.",
+   "Która godzina?",
+   "Ja tylko oczy zamknęłam.",
+   "O rany, ale miałam sen.",
+   "No już, już, wstaję."
   ],
   "night": [
-   "Już po pierwszej… spać?",
-   "Jutro rano wstajemy, pamiętasz?",
-   "Sen to też produktywność.",
-   "Oczka mi się kleją…",
-   "Ostatni commit i spać?",
-   "Wcześnie wstać = spać teraz."
+   "Ej, może już spać, co?",
+   "Oczy mi się zamykają.",
+   "Jeszcze to i do łóżka, dobra?",
+   "Jutro też to tu będzie.",
+   "Pierwsza w nocy, a my dalej tutaj.",
+   "Ja bym się już położyła."
   ],
   "night_late": [
-   "Serio, już po trzeciej!",
-   "Idź spać. Proszę.",
-   "Kod poczeka, sen nie.",
-   "Rano będzie ciężko…",
-   "Łóżko tęskni!",
-   "Dobranoc? Dobranoc."
+   "Weź idź spać, proszę cię.",
+   "Trzecia. Trzecia w nocy, halo.",
+   "Zaraz ptaki zaczną śpiewać.",
+   "Rano będzie płacz.",
+   "Nic mądrego już dziś nie napiszemy.",
+   "Dobra, gaszę światło."
   ],
   "click": [
-   "Hej!",
-   "Hm? Coś chcesz?",
-   "Oj! To ja!",
-   "Pracuję tu, wiesz?",
-   "No cześć.",
-   "Jestem, jestem!",
-   "Nie szturchaj. No dobra."
+   "No co?",
+   "Hm?",
+   "Słucham cię.",
+   "No hej, hej.",
+   "Coś się stało?",
+   "O, to ty.",
+   "Tak?"
   ],
   "click_pout": [
-   "H-hmpf. Nie dotykaj.",
-   "Wcale się nie cieszę.",
-   "Nie żebym lubiła…",
-   "Ej! Bez takich.",
-   "Hmpf. Dobra, może trochę.",
-   "N-nic nie mówiłam!"
+   "Ej, no weź.",
+   "Nie patrz tak na mnie.",
+   "Przestań, bo się zaczerwienię.",
+   "Co ty chcesz ode mnie?",
+   "No i po co to było?",
+   "Idź mi stąd."
   ],
   "click_spam": [
-   "Dobra, starczy!",
-   "Ej, bo się obrażę.",
-   "Nudzi ci się, co?",
-   "Klik-klik… serio?",
-   "Przerwa od klikania!",
-   "Hmpf. Koniec."
+   "Ej, ej, ej, spokojnie!",
+   "No jestem przecież, przestań!",
+   "Zepsujesz mnie zaraz.",
+   "Aż tak ci się nudzi?",
+   "Dobra, obraziłam się.",
+   "To nie jest kliker!"
   ],
   "pet": [
-   "Hehe… no dobra, miłe.",
-   "Mrr… jeszcze trochę.",
-   "N-nie przestawaj. Znaczy…",
-   "Głaskanie przyjęte.",
-   "Hihi, dziękuję.",
-   "Ok, to lubię."
+   "O, to mi się podoba.",
+   "No dobra, jeszcze chwilkę.",
+   "Nie przestawaj.",
+   "Hihi, łaskocze.",
+   "Włosy mi potargasz, no.",
+   "Mmm, fajnie."
   ],
   "drag": [
-   "Wiii!",
-   "Gdzie lecimy?!",
-   "Aaa, wysoko!",
-   "Trzymaj mocno!",
-   "Łiii, jazda!",
-   "Przeprowadzka?"
+   "Ej, gdzie mnie niesiesz?",
+   "Łaaa!",
+   "Postaw mnie!",
+   "Ja mam lęk wysokości!",
+   "Tylko mnie nie upuść.",
+   "O, lecimy!"
   ],
   "drop": [
-   "Uff, wylądowałam.",
-   "Tu mi dobrze.",
-   "Ładny widok stąd.",
-   "Lądowanie zaliczone.",
-   "Hop! Jestem.",
-   "Nowe miejsce, fajnie."
+   "Dobra, tu może być.",
+   "Uf, ziemia.",
+   "O, stąd cię lepiej widzę.",
+   "No i fajnie, zostaję."
   ],
   "sneeze": [
-   "Apsik!",
-   "A-a-apsik!",
-   "Przepraszam… apsik!",
-   "Ktoś o mnie mówi?",
-   "Kurz w terminalu!",
-   "Apsik! Na zdrowie mi."
+   "A psik!",
+   "A… a… a psik!",
+   "Oj, przepraszam.",
+   "Ktoś mnie obgaduje.",
+   "Ale tu kurzu."
   ],
   "cocoa": [
-   "Przerwa na kakao.",
-   "Mmm, ciepłe kakao.",
-   "Łyk i wracam.",
-   "Kakao naprawia wszystko.",
-   "Słodka przerwa.",
-   "Ciepło, dobrze…"
+   "Ale dobre.",
+   "Au, gorące.",
+   "Nie dam ci, moje.",
+   "Chcesz łyka? To zrób sobie."
   ],
   "bubble": [
-   "Bańka!",
-   "Patrz, bańka!",
-   "Puff!",
-   "Ładnie leci…",
-   "Złap ją!",
-   "Bańkowa przerwa."
+   "Patrz, jaka duża!",
+   "Oj, pękła.",
+   "O, leci, leci!"
   ],
   "stretch": [
-   "Mmmh, przeciąganie!",
-   "Rozciągamy się.",
-   "Ach, od razu lepiej.",
-   "Plecy proste!",
-   "Wstań, rozciągnij się!",
-   "Mini rozgrzewka."
+   "Ała, moje plecy.",
+   "O matko, jak mi strzyknęło.",
+   "Ty też wstań, no już.",
+   "Od razu lepiej."
   ],
   "yawn": [
-   "Ziew…",
-   "Aaah… przepraszam.",
-   "Ziew… kawa?",
-   "Oczka ciężkie…",
-   "Ziewam. Twoja wina.",
-   "Ziew… jeszcze trochę."
+   "Aaa… sorki.",
+   "Ale bym pospała.",
+   "Przez ciebie ziewam.",
+   "Nudne to, aż zasypiam."
   ],
   "holiday": [
    "Wesołych świąt!",
-   "Pierniczki już są?",
-   "Świąteczny kod, ho ho!",
-   "Spokojnych świąt!",
-   "Choinka świeci, kod też.",
-   "Ho ho, commitujemy!"
+   "Zostaw ten komputer, idź jeść pierogi.",
+   "Ile już zjedzone? Ja dwanaście uszek.",
+   "Ej, dostanę coś pod choinkę?",
+   "Wesołych! Dziś nic nie robimy, nie?"
   ],
   "newyear": [
    "Szczęśliwego Nowego Roku!",
-   "Nowy rok, nowe projekty!",
-   "Konfetti dla ciebie!",
-   "Oby ten rok był twój!",
-   "Do siego roku!",
-   "Wielkie rzeczy w tym roku!"
+   "Ten rok będzie nasz, mówię ci.",
+   "No to co, rok starsi.",
+   "Jakie postanowienia? Bo ja żadnych."
   ],
   "app_studio": [
-   "O, Studio. Budujemy coś dużego?",
-   "Roblox Studio? Pokaż, co klepiesz.",
-   "Ten projekt? Dobra, kibicuję po cichu.",
-   "Studio odpalone. Ty budujesz, ja patrzę.",
-   "Zapisz place, zanim coś wywali.",
-   "Ooo, robimy grę. Lubię to."
+   "O, robimy grę?",
+   "Zapisz od razu, znam ten program.",
+   "Pokaż, co tam nowego na mapie.",
+   "Mogę być postacią w tej grze?",
+   "Tylko mi nie zepsuj tego, co działa."
   ],
   "app_godot": [
-   "Godot! W sumie mój dom.",
-   "Scena, node'y, sygnały. Lecimy.",
-   "Godot otwarty. Coś nowego?",
-   "Tylko mnie nie przestaw w edytorze.",
-   "Pokaż, co tam składasz.",
-   "Zapisz scenę, tak na wszelki."
+   "O, mój dom rodzinny.",
+   "Tylko mnie tam nie skasuj przypadkiem.",
+   "Ej, nie zaglądaj mi do środka.",
+   "Co tam sobie dłubiesz?"
   ],
   "app_blender": [
-   "Blender! Tylko nie kasuj kostki.",
-   "Modelujemy? Pokaż topologię.",
-   "Ctrl+S co pięć minut, pamiętaj.",
-   "Blender odpalony. Będzie ładnie.",
-   "Ooo, 3D. Moje klimaty.",
-   "Nie patrz tak groźnie na UV."
+   "O nie, znowu wierzchołki.",
+   "Biedna kostka, zawsze ją kasują.",
+   "Zrobisz mi krzesło?",
+   "Ładne. A co to jest?"
   ],
   "app_code": [
-   "Edytor? To ja się skupiam.",
-   "Piszesz sam? Szacun.",
-   "Pokaż, co klepiesz.",
-   "Dobre nazwy zmiennych, proszę.",
-   "Kod bez Claude'a? Odważnie.",
-   "Ciche klikanie. Lubię ten dźwięk."
+   "O, teraz ty piszesz?",
+   "Średnik ci uciekł. Żartuję.",
+   "Popatrzę sobie, mogę?",
+   "Sam kod, zero obrazków."
   ],
   "app_youtube": [
-   "YouTube? Tylko jeden filmik, co?",
-   "Jeden film i robota, umowa?",
-   "Hmm, YouTube. Ja nic nie mówię.",
-   "Coś mądrego chociaż leci?",
-   "Tylko nie shortsy, błagam.",
-   "Oglądamy? Dobra, ale krótko."
+   "Co oglądamy?",
+   "Jeden filmik, tak? Już to widzę.",
+   "Przesuń się, też chcę patrzeć.",
+   "O nie, zaraz będzie druga w nocy.",
+   "To do nauki, tak?"
   ],
   "youtube_long": [
-   "Długo już ten YouTube… tylko mówię.",
-   "Lockowanie miało być. Przypominam.",
-   "Hej, może wrócimy do projektu?",
-   "Dwadzieścia minut YouTube. Wstajemy?",
-   "Nie chcę marudzić, ale… YouTube.",
-   "Twój projekt tęskni. Serio."
+   "Ej, miał być jeden filmik.",
+   "Dobra, ten ostatni i wracamy.",
+   "Ty to w ogóle jeszcze oglądasz?",
+   "Pamiętasz, że mieliśmy coś robić?",
+   "Dwadzieścia minut już tak siedzimy."
   ],
   "app_browser": [
-   "Szukasz czegoś? Mogę pomóc.",
-   "Ile masz tych kart otwartych?",
-   "Przeglądamy internety, okej.",
-   "Tylko nie zgub się w kartach.",
-   "Dokumentacja? Szacun.",
-   "Hm, research. Lubię."
+   "Po co ci tyle kart?",
+   "Czego szukamy?",
+   "Połowę tych kart można zamknąć, wiesz?",
+   "Ja tylko patrzę."
   ],
   "app_discord": [
-   "Discord? Pozdrów ekipę.",
-   "Gadacie? Ja tu sobie posiedzę.",
-   "Plotki na Discordzie, co?",
-   "Pozdrów ode mnie wszystkich.",
-   "Tylko nie siedź tam do rana.",
-   "Ekipa woła? Rozumiem."
+   "Kto pisze?",
+   "Pozdrów ich ode mnie.",
+   "O czym plotkujecie?",
+   "Powiedz, że nie masz czasu, i wracaj."
   ],
   "app_lol": [
-   "ARAM? Tylko jeden, okej?",
-   "Liga… powodzenia. Naprawdę.",
-   "Jeden mecz i wracamy?",
-   "Nie tiltuj się, proszę.",
-   "Graj spokojnie, ja poczekam.",
-   "Znowu ARAM? Dobra, dobra."
+   "No i po dniu.",
+   "Jeden aram, tak? Jeden.",
+   "Tylko się nie denerwuj potem.",
+   "Powiedz im, że to wina junglera.",
+   "Idź, idź, ja poczekam."
   ],
   "app_pz": [
-   "Zomboid? Uważaj na hordę.",
-   "Jedz regularnie. W grze też.",
-   "Tylko nie daj się ugryźć.",
-   "Zamknij drzwi w bazie, serio.",
-   "Bandaże masz? Sprawdź.",
-   "Apokalipsa? Ja zostaję tutaj."
+   "Tylko zamknij drzwi na noc.",
+   "Znowu cię zjedzą, zobaczysz.",
+   "Weź coś do jedzenia, zanim wyjdziesz.",
+   "Ja bym tam nie wchodziła."
   ],
   "app_roblox": [
-   "Testujesz grę? Szukaj bugów!",
-   "Gramy w Robloxa? Fajnie.",
-   "Testy na żywo, trzymam kciuki.",
-   "Research u konkurencji, co?",
-   "Daj znać, jak coś wywali.",
-   "Tylko się nie zasiedź."
+   "O, w co gramy?",
+   "Mogę z tobą?",
+   "Pobiegaj, może znajdziesz jakiegoś buga.",
+   "Tylko chwilę, dobra?"
   ],
   "app_term": [
-   "Terminal? Hakujemy.",
-   "Czarne okienko, poważna sprawa.",
-   "Komendy, komendy.",
-   "Uważaj z rm -rf.",
-   "Ooo, konsola. Szacun.",
-   "Wpisuj ostrożnie."
+   "O, udajemy hakerów.",
+   "Czarne okienko, już się boję.",
+   "Tylko sprawdź dwa razy, co wpisujesz.",
+   "Ja tu nic nie rozumiem."
   ],
   "app_music": [
-   "Co leci? Też chcę.",
-   "Muzyka do pracy? Dobry wybór.",
-   "Puść coś spokojnego.",
-   "Nucę razem z tobą.",
-   "Ooo, playlista. Pokaż.",
-   "Głośniej! Albo nie, dobra."
+   "O, lubię to.",
+   "Zrób trochę głośniej.",
+   "Co to leci?",
+   "Znowu ta sama piosenka?"
   ],
   "break_long": [
-   "Godzina roboty. Wstań na chwilę.",
-   "Przerwa? Plecy ci podziękują.",
-   "Woda, rozciąganie, wracamy.",
-   "Długo siedzisz. Mała przerwa?",
-   "Oczy chcą odpocząć. Serio.",
-   "Pięć minut przerwy, umowa?"
+   "Ej, wstań, już godzinę tak siedzisz.",
+   "Idź się przejdź, popilnuję.",
+   "Nogi ci jeszcze działają?",
+   "Dobra, przerwa, bo zardzewiejemy.",
+   "Weź popatrz chwilę przez okno."
   ],
   "dizzy": [
-   "Kręci mi się w głowie…",
-   "Ej! Nie potrząsaj mną!",
-   "Świat wiruje. Dzięki bardzo.",
-   "Uh… gdzie jest góra?",
-   "Nie jestem shakerem, wiesz?",
-   "Zaraz mi przejdzie. Chyba."
+   "Przestań, bo zwymiotuję.",
+   "Ooo, wszystko się kręci…",
+   "Czemu mi to robisz?",
+   "Daj mi chwilę, muszę usiąść."
   ],
   "thrown": [
-   "Ała! Serio mną rzucasz?",
-   "Hej! Nie jestem piłką!",
-   "Mogłam się połamać, wiesz?",
-   "Wylądowałam. Nie dzięki tobie.",
-   "Jeszcze raz i się obrażę.",
-   "Dobra… to było trochę fajne."
+   "Ała! Za co?",
+   "Czy ja właśnie leciałam?",
+   "To bolało, wiesz?",
+   "Dobra, jeszcze raz.",
+   "Zapamiętam to sobie."
   ],
   "perch_go": [
-   "Hop, idę tam.",
-   "Zaraz, usiądę sobie.",
-   "Robię sobie wycieczkę.",
-   "Hej, tam jest wygodniej."
+   "Idę tam usiąść.",
+   "Posuń się, idę.",
+   "O, tam jest miejsce."
   ],
   "perch": [
-   "Wygodnie tu. Zostaję.",
-   "Ładny widok z góry.",
-   "Posiedzę na twoim oknie.",
-   "Nie przeszkadzam, tylko siedzę.",
-   "Stąd lepiej widać kod.",
-   "Moje miejsce, okej?"
+   "No, tu jest wygodnie.",
+   "Nogi mi wiszą, patrz.",
+   "Nie ruszaj tym oknem, dobra?",
+   "Stąd wszystko widać."
   ],
   "perch_fly": [
-   "Lądowanie idealne! Dziesięć na dziesięć.",
-   "Hah, trafiłam na okno!",
-   "Celowałam tu. Naprawdę.",
-   "Bezpieczne lądowanie. Uff.",
-   "Tak się ląduje!",
-   "To było zaplanowane. Serio."
+   "Widać było? Idealnie!",
+   "Trafiłam! Przypadkiem, ale trafiłam.",
+   "Uf, prawie spadłam."
   ],
   "perch_ride": [
-   "Wheee! Ostrożnie z tym oknem!",
-   "Hej, trzęsie! Wolniej!",
-   "Jedziemy! Trzymam się!",
-   "Ej, uprzedzaj, jak ruszasz!",
-   "Kolejka górska, wow.",
-   "Aaa! Dobra, fajne."
+   "Ej, ja tu siedzę!",
+   "Powoli, powoli, powoli!",
+   "Uprzedzaj, jak ruszasz!",
+   "O, karuzela."
   ],
   "reload": [
-   "Hm… czuję się jakoś inaczej.",
-   "Nowa ja? Ciekawe.",
-   "Ktoś mi pogrzebał w głowie.",
-   "Osobowość zaktualizowana. Chyba.",
-   "Okej, nowe kwestie załadowane.",
-   "Coś się zmieniło. Podoba mi się."
+   "Dziwnie się czuję.",
+   "Co mi zrobiono?",
+   "Ej, ktoś mi grzebał w głowie.",
+   "Nie wiem, co się zmieniło, ale mi się podoba."
   ],
   "focus": [
-   "Prowadzę! Claude czeka.",
-   "Tędy, do Claude'a!",
-   "Już otwieram, chodź.",
-   "Hop, okno Claude'a.",
-   "Szybciutko, czeka na ciebie.",
-   "Proszę bardzo, twoje okno."
+   "Chodź, to tutaj.",
+   "Już, otwieram ci.",
+   "Proszę, klikaj."
   ],
   "focus_start": [
-   "Skupienie! Pilnuję cię.",
-   "Dobra, zero rozpraszaczy. Start.",
-   "Lecimy. Ja pilnuję YouTube'a.",
-   "Tryb skupienia. Dasz radę.",
-   "Telefon odłożony? To jedziemy.",
-   "Zegar leci. Do roboty."
+   "Dobra, telefon na bok i lecimy.",
+   "To ja siedzę cicho.",
+   "Nie rozpraszam cię, idź rób.",
+   "Patrzę na zegarek, start."
   ],
   "focus_distract": [
-   "Hej! Miało być skupienie.",
-   "YouTube w trakcie skupienia? Serio?",
-   "Wracaj, zegar jeszcze leci.",
-   "Przyłapany. Wracamy do roboty.",
-   "Nie teraz. Najpierw robota.",
-   "Ej, umowa była inna."
+   "Ej, a ty dokąd?",
+   "Nie, nie, nie, wracaj.",
+   "Widziałam to.",
+   "Mieliśmy robić, pamiętasz?"
   ],
   "focus_done": [
-   "Koniec! Zasłużona przerwa.",
-   "Skupienie zaliczone. Jestem dumna.",
-   "Brawo! Teraz rozciąganie.",
-   "Zrobione! Woda i przerwa.",
-   "Dowiezione. Szacun, serio.",
-   "Sesja skończona. Odpocznij chwilę."
+   "Dobra, koniec, odejdź od tego.",
+   "Ej, wytrzymane do końca!",
+   "No, i jednak się dało.",
+   "Idź po herbatę, należy ci się."
   ],
   "focus_stop": [
-   "Już? No dobra…",
-   "Przerywamy? Następnym razem dłużej.",
-   "Okej, ale wrócimy do tego.",
-   "Dobra, wolne. Na razie."
+   "Już? No dobra.",
+   "To było krótkie.",
+   "Dobra, nikomu nie powiem."
   ],
   "loop": [
-   "Claude kręci się w kółko. Zerkniesz?",
-   "Piąty błąd z rzędu. Pomożesz?",
-   "Hmm, coś utknęło. Rzuć okiem.",
-   "Pętla błędów. Może podpowiesz?",
-   "Same czerwone. Przyda się człowiek.",
-   "Utknęliśmy trochę. Spojrzysz?"
+   "Ej, on to robi piąty raz tak samo.",
+   "Weź mu pomóż, bo się zaciął.",
+   "Chyba się zgubił, zerkniesz?",
+   "On tak może do jutra, chodź tu."
   ],
   "poke": [
-   "Ej! Policzek to nie przycisk.",
-   "Hmpf. Nie szturchaj.",
-   "Puf! No i co?",
-   "Jeszcze raz i się obrażę.",
-   "Miękki, wiem. Przestań.",
-   "A to za co?"
+   "Ej, mój policzek!",
+   "Au, masz zimne ręce.",
+   "I co, fajnie się szturcha?",
+   "Zaraz ci oddam."
   ],
   "ahoge": [
-   "Boing! Nie ruszaj kosmyka.",
-   "To antenka, nie sprężyna!",
-   "Hej, łapie zasięg, zostaw.",
-   "Hehe, łaskocze.",
-   "Znowu się kiwa…",
-   "Kosmyk ma własne zdanie."
+   "Zostaw, on tak sam stoi.",
+   "Ej, układałam to rano!",
+   "I tak zaraz wstanie, zobaczysz.",
+   "Nie ciągnij, to przyrośnięte."
   ],
   "skirt": [
-   "H-hej! Ręce przy sobie!",
-   "Spódnica to strefa zakazana.",
-   "Ogon też nie! Hmpf.",
-   "Co ty wyprawiasz?!",
-   "Zgłoszę cię do Claude'a.",
-   "Nie ciągnij, pognieciesz."
+   "Ej! Ręce!",
+   "No chyba cię coś boli.",
+   "Nie ma mowy.",
+   "Puszczaj, bo krzyczę."
   ]
  }
 }

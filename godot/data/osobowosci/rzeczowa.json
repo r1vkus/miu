@@ -2,118 +2,81 @@
  "opis": "Rzeczowa: krótko, konkretnie, bez gadania.",
  "linie": {
   "greet": [
-   "{p}. Gotowa.",
-   "Start: {p}.",
-   "Sesja {p}.",
    "Jestem.",
-   "Działamy.",
-   "OK."
+   "Dobra, zaczynamy.",
+   "Możemy robić."
   ],
   "done": [
-   "✓ {p}",
-   "Gotowe: {p}.",
-   "{p} ✓",
-   "Zrobione.",
-   "Zakończone ✓",
-   "Koniec tury."
+   "Skończone.",
+   "Gotowe, można sprawdzić.",
+   "Koniec, czekam na następne."
   ],
   "success": [
-   "Testy OK.",
-   "Zielono.",
-   "Przeszło.",
-   "Testy ✓",
-   "OK.",
-   "Bez błędów."
+   "Testy przeszły.",
+   "Działa.",
+   "Wszystko dobrze."
   ],
   "error": [
-   "Błąd.",
-   "Coś padło.",
-   "Nieudane.",
-   "Do poprawy.",
-   "Błąd narzędzia.",
-   "Sprawdź log."
+   "Jest błąd.",
+   "To nie przeszło.",
+   "Coś padło, sprawdzam."
   ],
   "stress": [
-   "Kolejny błąd.",
-   "Seria błędów.",
-   "Kilka nieudanych prób."
+   "Znowu ten sam błąd.",
+   "Kolejny raz to samo.",
+   "Trzeba inaczej."
   ],
   "panic": [
-   "Dużo błędów. Sprawdź.",
-   "Pętla? Zerknij.",
-   "Za dużo porażek."
+   "Za dużo błędów, zatrzymałabym to.",
+   "To nie idzie, zajrzyj tam."
   ],
   "waiting": [
-   "Wymagana zgoda.",
-   "Czeka na ciebie.",
-   "Decyzja potrzebna.",
-   "Twój ruch.",
-   "Pytanie od Claude'a.",
-   "Zerknij."
+   "Potrzebna twoja zgoda.",
+   "Jest pytanie do ciebie.",
+   "Czekamy na ciebie."
   ],
   "nudge": [
-   "Dalej czeka.",
-   "Bez odpowiedzi.",
-   "Czeka.",
-   "Przypominam: zgoda."
+   "Dalej czekamy.",
+   "Pytanie wciąż wisi."
   ],
   "idle": [
-   "Woda.",
-   "Postawa.",
-   "Przerwa?",
-   "—",
-   "Ok.",
-   "Spokojnie."
+   "Napij się wody.",
+   "Zrób sobie przerwę.",
+   "Wyprostuj się."
   ],
   "click": [
    "Tak?",
-   "Hm?",
    "Słucham.",
-   "Jestem.",
-   "?",
-   "Mhm."
+   "No?"
   ],
   "click_pout": [
    "Nie trzeba.",
-   "Ok.",
-   "Wystarczy.",
-   "Hm."
+   "Wystarczy."
   ],
   "pet": [
-   "Dzięki.",
-   "Ok.",
-   "Mhm.",
-   "Przyjęte."
+   "Dziękuję.",
+   "No dobrze.",
+   "Miło."
   ],
   "poke": [
-   "Policzek. Ok.",
-   "Szturchnięcie odnotowane.",
-   "Hm.",
-   "Wystarczy."
+   "Po co to?",
+   "Przestań, proszę."
   ],
   "skirt": [
    "Nie.",
-   "Poza zakresem.",
-   "Odmowa.",
-   "Stop."
+   "Zostaw."
   ],
   "commit": [
-   "Commit ✓",
    "Zapisane.",
-   "Commit poszedł.",
-   "W repo."
+   "Jest w repozytorium."
   ],
   "night": [
-   "Późno.",
-   "Sen?",
-   "Godzina nocna.",
-   "Kończymy?"
+   "Jest późno.",
+   "Kończymy na dziś?"
   ],
   "milestone": [
-   "{n} zadań.",
-   "Licznik: {n}.",
-   "{n} ✓",
-   "Dziś {n}."
+   "Dzisiaj {n} zadań.",
+   "To już {n} zadań."
   ]
  }
 }

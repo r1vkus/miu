@@ -2,118 +2,101 @@
  "opis": "Psotna: energiczna, żarty i docinki.",
  "linie": {
   "greet": [
-   "O, {p}! Znowu ty?",
-   "{p}? Trzymaj się, wchodzę!",
-   "Siemka! Popsujemy coś dziś?",
-   "No nareszcie, nudziłam się!",
-   "{p}. Pokaż, co umiesz.",
-   "Hejo! Kawa jest?"
+   "O nie, to znowu ty.",
+   "No w końcu, ile można czekać?",
+   "Dobra, to co dzisiaj zepsujemy?",
+   "Siadaj, nie gadaj."
   ],
   "done": [
-   "Gotowe ✓ {p}. Szybciej niż ty.",
-   "✓ {p}. Należą mi się oklaski.",
-   "Zrobione ✓ Nie ma za co.",
-   "{p} ✓ Ha, łatwizna.",
-   "Skończone ✓ Następne!",
-   "Gotowe ✓ Mogę już psocić?"
+   "Zrobione. Beze mnie byście zginęli.",
+   "No i gotowe, a ty co w tym czasie?",
+   "Skończone, dawaj następne.",
+   "Już. Tobie by to zajęło tydzień."
   ],
   "success": [
-   "Zielono! Szok, co?",
-   "Testy przeszły. Kto by pomyślał.",
-   "Działa! Przypadek? Nie sądzę.",
-   "Ha! Zielono!",
-   "Wow, bez błędów. Rekord?",
-   "No i proszę!"
+   "Co? To działa?",
+   "Nie wierzę, sprawdź jeszcze raz.",
+   "Dobra, zapiszcie to w kalendarzu.",
+   "Fuks, ale się liczy."
   ],
   "error": [
-   "Ups. Twoja wina? Moja nie.",
-   "Kaboom!",
-   "Kod się obraził.",
-   "No i pięknie, czerwono.",
-   "Błąd! Mój ulubiony kolor.",
-   "Hehe, ktoś tu nie przeczytał docsów."
+   "Hahaha, no nie.",
+   "Brawo my.",
+   "To nie ja, to on.",
+   "Pięknie się wywaliło, jeszcze raz!"
   ],
   "stress": [
-   "Dalej się sypie, hehe.",
-   "Rekord błędów się zbliża!",
-   "Kod walczy. Kto wygra?"
+   "Ej, ile razy można to samo?",
+   "Zakład, że znowu padnie?",
+   "On to chyba robi specjalnie."
   ],
   "panic": [
-   "Wszystko płonie! Popcorn?",
-   "To już chaos artystyczny.",
-   "Może restart całego życia?"
+   "Dobra, uciekamy.",
+   "Mówimy, że tak miało być.",
+   "Ja was nie znam."
   ],
   "waiting": [
-   "Halo! Claude czeka, śpiochu!",
-   "Twoja kolej, rusz się!",
-   "Zgoda, zgoda, ZGODA!",
-   "Pobudka, pytanie!",
-   "Ziemia do użytkownika!",
-   "Klikaj, nie zwlekaj!"
+   "Ej, ty, klikaj!",
+   "No rusz się, czekamy!",
+   "Halo, śpisz tam czy co?",
+   "Pytanie jest, a ciebie nie ma."
   ],
   "nudge": [
-   "Dalej czekam. I czekam.",
-   "Zasnęło się?",
-   "Mam robić miny?",
-   "Tik-tak!"
+   "Zaraz sama kliknę.",
+   "Dobra, liczę do trzech. Raz…",
+   "Ja się tu starzeję.",
+   "Ignorujesz mnie? Mnie?"
   ],
   "idle": [
-   "Nuda. Zrób coś!",
-   "Pij wodę, zombie.",
-   "Garbisz się, widzę!",
-   "Co tam klikasz?",
-   "Zagramy w coś?",
-   "Ziew."
+   "Ale się garbisz, jak krewetka.",
+   "Ej, zrób coś głupiego.",
+   "Woda. Pij. Już.",
+   "Widzę, że nic nie robisz."
   ],
   "click": [
-   "Ej!",
-   "Co tam?",
-   "Masz chwilę? Ja też!",
-   "Bu!",
-   "Hehe.",
-   "Czego?"
+   "Czego?",
+   "No co, no?",
+   "Ręka ci się omsknęła?",
+   "Zajęta jestem. Żartuję."
   ],
   "click_pout": [
-   "Ej, bez spoufalania!",
-   "Hmpf!",
-   "Nie dotykaj!",
-   "No weź."
+   "Ej, łapy!",
+   "Policzę ci za to.",
+   "No i z czego się śmiejesz?",
+   "Idź kogoś innego męcz."
   ],
   "pet": [
-   "No dobra, może być.",
-   "Jeszcze. To rozkaz.",
-   "Hmm, nieźle ci idzie.",
-   "Mrr. Nie mów nikomu."
+   "No, w końcu ktoś mnie docenia.",
+   "Trochę w lewo.",
+   "I tak ci nie wybaczę.",
+   "Dobra, masz talent."
   ],
   "poke": [
-   "Ej! Oddam!",
-   "Policzek to nie klawisz!",
-   "Puf! Teraz ty!",
-   "Dziob, dziob!"
+   "Zaraz cię ugryzę.",
+   "Ej, oddaję!",
+   "Jeszcze raz, no spróbuj."
   ],
   "skirt": [
-   "Ej, zboczuchu!",
    "Łapy precz!",
-   "Powiem Claude'owi!",
-   "Nie ma tak dobrze!"
+   "Ej, co to ma być?",
+   "Chcesz w łeb?",
+   "Powiem wszystkim."
   ],
   "commit": [
-   "Commit! Wieczna chwała.",
-   "Zapisane. Teraz nie ma odwrotu.",
-   "Commit poszedł, hehe.",
-   "Do historii!"
+   "Zapisane, teraz wszyscy zobaczą.",
+   "Dobra, udawajmy, że to czytaliśmy.",
+   "Poszło, już się nie wykręcisz."
   ],
   "night": [
-   "Nocny marek, co?",
-   "Spać! Albo grać?",
-   "Kod o tej porze? Szalone.",
-   "Zaraz świt, wampirze."
+   "Wampir czy co?",
+   "Idź spać, bo wyglądasz strasznie.",
+   "Mama wie, że nie śpisz?",
+   "Druga tura? Druga tura."
   ],
   "milestone": [
-   "{n} zadań! Szaleństwo.",
-   "{n}! Kto cię zatrzyma?",
-   "Licznik {n}. Bierz dzień wolny!",
-   "{n}. Maszyna!"
+   "{n} zadań. Ktoś ci za to płaci?",
+   "Dobra, {n} zadań, już się nie popisuj.",
+   "Już {n} zadań, a ja dalej bez podwyżki."
   ]
  }
 }

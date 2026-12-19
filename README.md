@@ -43,14 +43,9 @@ menu, a w nim „Miejsce”:
 
 Zużycie w spoczynku: ok. 25 MB RAM i ok. 0,3% CPU. Na pełnym ekranie (gry, filmy) sama się chowa i nie kradnie fokusu.
 
-## Głos i kreska
+## Kreska
 
-Miu czyta swoje dymki na głos, słowo w słowo, po polsku. Każdy model AI ma inny głos, a charakter lekko zmienia jego wysokość.
-Włączasz w Ustawienia → Zachowanie → „Dźwięki” i „Głos”. Czarną anime-kreskę wyłączysz w Wygląd → „Czarny kontur jak w anime”.
-
-**Głos jest wygenerowany przez AI** (syntezator [Supertonic 3](https://huggingface.co/Supertone/supertonic-3), licencja OpenRAIL-M),
-to nie jest nagranie żywej osoby. Gotowe kwestie są w paczce, nic nie jest wysyłane do internetu. Dymki z nazwą projektu albo
-godziną Miu przeczyta tylko wtedy, gdy masz Pythona z `onnxruntime` i `numpy`, `ffmpeg` oraz model w `data/supertonic3`.
+Czarną anime-kreskę wyłączysz w Wygląd → „Czarny kontur jak w anime”.
 
 ## Claude pisze w jej stylu (opcja)
 
