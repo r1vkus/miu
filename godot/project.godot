@@ -29,3 +29,14 @@ renderer/rendering_method.mobile="gl_compatibility"
 viewport/transparent_background=true
 anti_aliasing/quality/msaa_3d=2
 textures/vram_compression/import_etc2_astc=false
+
+[shader_globals]
+
+ink_on={
+"type": "float",
+"value": 1.0
+}
+ink_px={
+"type": "float",
+"value": 2.0
+}

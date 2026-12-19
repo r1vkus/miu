@@ -12,6 +12,11 @@ uniform float alpha_cut = 0.5;
 uniform float use_cut = 0.0;
 uniform float brightness = 1.0;
 uniform float hair_wave = 0.0;
+uniform float ink_scale = 1.0;       // thinner ink on dense pleats and tiny parts
+// "ink" style (settings "kontur"): one crisp near-black line of equal width on every part, like the reference video
+global uniform float ink_on;
+global uniform float ink_px;
+const vec3 INK = vec3(0.002, 0.0015, 0.0017);
 vec3 hair_wave_v(vec3 v) {
 	if (hair_wave <= 0.0) return v;
 	// longer: stretch everything below the shoulders downwards, then wave the ends
@@ -25,14 +30,16 @@ void vertex() {
 	vec4 clip = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	vec3 vn = mat3(MODELVIEW_MATRIX) * NORMAL;
 	vec2 cn = (PROJECTION_MATRIX * vec4(vn, 0.0)).xy;
-	float w = width_px * width_scale * texture(width_tex, UV).r;
+	float wt = texture(width_tex, UV).r;
+	float w = mix(width_px * width_scale * wt, ink_px * ink_scale * smoothstep(0.02, 0.2, wt), ink_on);
 	if (length(cn) > 1e-5) clip.xy += normalize(cn) * w * 2.0 / VIEWPORT_SIZE * clip.w;
 	clip.z -= 0.00004 * clip.w;
+	if (mix(width_px, ink_scale, ink_on) <= 0.0) clip = vec4(2.0, 2.0, 2.0, 1.0);      // no line in this style: drop the hull
 	POSITION = clip;
 }
 void fragment() {
 	vec4 t = texture(main_tex, UV) * base_color;
 	if (use_cut > 0.5 && t.a < alpha_cut) discard;
 	vec3 dark = t.rgb * t.rgb * vec3(0.42, 0.30, 0.34);
-	ALBEDO = mix(line_color.rgb, dark, line_tint) * brightness;
+	ALBEDO = mix(mix(line_color.rgb, dark, line_tint) * brightness, INK, ink_on);
 }

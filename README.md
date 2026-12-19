@@ -43,6 +43,11 @@ menu, a w nim „Miejsce”:
 
 Zużycie w spoczynku: ok. 25 MB RAM i ok. 0,3% CPU. Na pełnym ekranie (gry, filmy) sama się chowa i nie kradnie fokusu.
 
+## Głos i kreska
+
+Miu gaworzy przy dymkach (jak postacie w przytulnych grach): barwa zależy od modelu AI, melodia od charakteru. Włączasz w
+Ustawienia → Zachowanie → „Dźwięki” i „Głos”. Czarną anime-kreskę wyłączysz w Wygląd → „Czarny kontur jak w anime”.
+
 ## Claude pisze w jej stylu (opcja)
 
 W ustawieniach → Osobowość możesz włączyć „Claude pisze w stylu Miu”. Wtedy Claude odpisuje tonem wybranego charakteru

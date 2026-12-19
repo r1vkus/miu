@@ -32,6 +32,12 @@ func toon(c: Color, outline := true, line := Color(0.22, 0.14, 0.16)) -> ShaderM
 	rig.materials.all_materials.append(m)
 	return m
 
+# parts that are plain in the soft style but still get the black line in the ink style (sleeves, frills, headband)
+func toon_ink(c: Color) -> ShaderMaterial:
+	var m := toon(c, true)
+	(m.next_pass as ShaderMaterial).set_shader_parameter("width_px", 0.0)
+	return m
+
 func mesh(m: Mesh, mat: Material, parent: Node3D, pos := Vector3.ZERO, rot := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = mat
 	mi.position = pos; mi.rotation_degrees = rot
@@ -201,12 +207,15 @@ func _skirt() -> void:
 	cloth.set_shader_parameter("shade_color", Color(0.7, 0.64, 0.78))
 	skirt_cloth = cloth
 	(cloth.next_pass as ShaderMaterial).set_shader_parameter("width_px", 0.7)
+	(cloth.next_pass as ShaderMaterial).set_shader_parameter("ink_scale", 0.0)
 	skirt_hem = _acc(toon(TERRA, true, Color(0.3, 0.1, 0.06)))
+	(skirt_hem.next_pass as ShaderMaterial).set_shader_parameter("ink_scale", 0.0)
 	_skinned(body, cloth); _skinned(hem, skirt_hem)
 	# white petticoat frill peeking out under the hem (fine zigzag = ruffles)
 	var frill_rings := lr([[0.7, 0.214, 0.167, 0.0, 0.004], [0.676, 0.232, 0.183, 0.0, 0.01], [0.662, 0.242, 0.19, 0.0, 0.012]])
 	var frill := toon(Color("eef3ff"), true, Color(0.45, 0.32, 0.3))
 	(frill.next_pass as ShaderMaterial).set_shader_parameter("width_px", 0.6)
+	(frill.next_pass as ShaderMaterial).set_shader_parameter("ink_scale", 0.0)
 	_skinned(_ring_mesh(frill_rings, 0, 2, 0.0, 96, true), frill)
 	_bow()
 
@@ -450,7 +459,9 @@ func _hairclip() -> void:
 	clip_mat.set_shader_parameter("unlit", 1.0)
 	mesh(star, clip_mat, root)
 	var small := _star_mesh(0.010, 0.003, 0.004)
-	mesh(small, toon(Color("f2c25c"), true, Color(0.35, 0.2, 0.05)), root, Vector3(-0.02, 0.019, 0.002))
+	var small_mat := toon(Color("f2c25c"), true, Color(0.35, 0.2, 0.05))
+	(small_mat.next_pass as ShaderMaterial).set_shader_parameter("ink_scale", 0.0)
+	mesh(small, small_mat, root, Vector3(-0.02, 0.019, 0.002))
 	clip_root = root
 	# Mint enamel rosette on the opposite temple, with two hanging ribbons.
 	mint_clip = Node3D.new(); att.add_child(mint_clip)

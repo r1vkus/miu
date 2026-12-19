@@ -89,7 +89,7 @@ func _headdress() -> void:
 	var att := _head_att()
 	var h: Vector3 = rig.rest_g[rig.idx.head].origin
 	headdress = _local_root(att, "head", h)
-	var frill := p.toon(WHITE, false)
+	var frill := p.toon_ink(WHITE)
 	frill.set_shader_parameter("shade_color", Color(0.9, 0.91, 1.0)); frill.set_shader_parameter("shade_warm", Color(0.92, 0.94, 1.0))
 	band = p.toon(NAVY, true, NAVY_D)
 	var rx := 0.118; var ry := 0.168; var cy := 0.05; var cz := 0.05
@@ -118,7 +118,7 @@ func _apron() -> void:
 	apron = Node3D.new(); p.skirt_root.add_child(apron)
 	var cloth := p.toon(WHITE, true, WHITE_L)
 	cloth.set_shader_parameter("shade_color", Color(0.93, 0.94, 1.0))
-	var panel := p.toon(WHITE, false)
+	var panel := p.toon_ink(WHITE)
 	panel.set_shader_parameter("shade_color", Color(0.93, 0.94, 1.0)); panel.set_shader_parameter("shade_warm", Color(0.92, 0.94, 1.0))
 	# rings: y, rx, rz, z offset, pleat
 	var rings := Props.lr([[0.86, 0.168, 0.128], [0.8, 0.196, 0.154], [0.75, 0.21, 0.167], [0.712, 0.22, 0.176]])
@@ -221,7 +221,7 @@ func _tail() -> void:
 func _sock_frills() -> void:
 	var foot_y: float = rig.rest_g[rig.idx.l_foot].origin.y
 	var h := foot_y + 0.075
-	var frill := p.toon(WHITE, false)
+	var frill := p.toon_ink(WHITE)
 	frill.set_shader_parameter("shade_color", Color(0.9, 0.91, 1.0)); frill.set_shader_parameter("shade_warm", Color(0.92, 0.94, 1.0))
 	for s in ["l", "r"]:
 		var att := BoneAttachment3D.new(); att.bone_name = Rig.B[s + "_ll"]; rig.skel.add_child(att)
@@ -237,11 +237,11 @@ var sleeves: Array[Node3D] = []
 var sleeve_mat: ShaderMaterial
 var braid: ShaderMaterial
 func _sleeves() -> void:
-	sleeve_mat = p.toon(NAVY, false)
+	sleeve_mat = p.toon_ink(NAVY)
 	sleeve_mat.set_shader_parameter("shade_color", Color("c5c6e1"))
-	var cuff := p.toon(WHITE, false)
+	var cuff := p.toon_ink(WHITE)
 	cuff.set_shader_parameter("shade_color", Color("d9dced"))
-	braid = p.toon(Color("edc471"), false)
+	braid = p.toon_ink(Color("edc471"))
 	for side in ["l", "r"]:
 		var key: String = side + "_la"
 		var att := BoneAttachment3D.new(); att.bone_name = Rig.B[key]

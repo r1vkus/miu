@@ -10,7 +10,7 @@ var ROOT := ""          # towarzyszka/ folder
 var DATA := ""
 var settings := {"x": -1, "y": -1, "scale": 1.0, "quiet": true, "sound": false, "hidden": false,
 	"tasks_today": 0, "tasks_date": "", "last_greet": "", "model": "",
-	"duet": true, "gdzie": "czat", "znika": false, "powiadomienia": true, "apps": true, "okna": true, "rzut": true, "przypomnienia": true, "miga": true, "przybiega": false, "plakietka": true, "wlosy": "auto", "provider": "claude", "prov_lock": "", "theme_v": 0, "gadatliwosc": 2, "osobowosc": "iskra", "styl_claude": false, "reminders": [], "uszka": false, "choker": true, "loki": false, "pletwy": false, "opaska": false, "fartuszek": false, "ogon": false, "eko": false, "koszulka": "krem", "spodniczka": "grafit", "nogi": "czarne", "sluchawki": false, "kokarda": false, "okulary": false, "rekawy": true, "stroj": "auto", "dock_m": "in", "dock_fx": 0.8, "dock_dx": -6.0, "dock_dy": 4.0, "stats": {}, "stats_prev": {}}
+	"duet": true, "gdzie": "czat", "znika": false, "powiadomienia": true, "apps": true, "okna": true, "rzut": true, "przypomnienia": true, "miga": true, "przybiega": false, "plakietka": true, "wlosy": "auto", "provider": "claude", "prov_lock": "", "theme_v": 0, "gadatliwosc": 2, "osobowosc": "iskra", "styl_claude": false, "glos": true, "kontur": true, "reminders": [], "uszka": false, "choker": true, "loki": false, "pletwy": false, "opaska": false, "fartuszek": false, "ogon": false, "eko": false, "koszulka": "krem", "spodniczka": "grafit", "nogi": "czarne", "sluchawki": false, "kokarda": false, "okulary": false, "rekawy": true, "stroj": "auto", "dock_m": "in", "dock_fx": 0.8, "dock_dx": -6.0, "dock_dy": 4.0, "stats": {}, "stats_prev": {}}
 
 var screen: SubViewport
 var view: TextureRect
@@ -37,6 +37,7 @@ var nick := "Miu"                     # display name, from osobowosc.json "imie"
 var rng := RandomNumberGenerator.new()
 var player: AudioStreamPlayer
 var sounds := {}
+var voice: Voice
 
 var render_mode := false
 var hidden_fs := false
@@ -332,7 +333,13 @@ func build_scene() -> void:
 	view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vm := ShaderMaterial.new(); vm.shader = preload("res://shaders/view_premul.gdshader"); view.material = vm
 	add_child(view)
+	var sil_layer := CanvasLayer.new(); sil_layer.layer = -1; screen.add_child(sil_layer)
+	ink_edge = ColorRect.new(); ink_edge.set_anchors_preset(Control.PRESET_FULL_RECT); ink_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new(); sm.shader = preload("res://shaders/silhouette.gdshader"); ink_edge.material = sm
+	sil_layer.add_child(ink_edge)
+	update_ink()
 	var world := Node3D.new(); screen.add_child(world)
 	var env := WorldEnvironment.new(); env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_CLEAR_COLOR
@@ -578,11 +585,12 @@ func apply_set(k: String, v) -> void:
 	match k:
 		"scale": set_scale_pct(clampi(int(v), 50, 300))
 		"hidden": if bool(v) != bool(settings.hidden): toggle_hidden()
-		"quiet", "sound", "apps", "okna", "rzut", "przypomnienia", "miga", "przybiega", "znika", "powiadomienia", "styl_claude":
+		"quiet", "sound", "apps", "okna", "rzut", "przypomnienia", "miga", "przybiega", "znika", "powiadomienia", "styl_claude", "glos", "kontur":
 			settings[k] = bool(v)
 			if k == "quiet": settings.gadatliwosc = 0 if settings.quiet else maxi(2, int(settings.gadatliwosc))
 			save_settings()
 			if k == "okna" and not settings.okna and perch != "": leave_perch()
+			if k == "kontur": update_ink()
 		"reload": load_lines(); brain.on_reload()
 		"wlosy": if String(v) == "auto" or HAIR.has(String(v)): settings.wlosy = String(v); set_hair(settings.wlosy); save_settings()
 		"plakietka", "miga", "przybiega": settings[k] = bool(v); save_settings()
@@ -729,6 +737,14 @@ func toggle_hidden() -> void:
 	if not settings.hidden: get_window().show(); summon(20.0)
 	save_settings()
 
+# black anime line on every part (shader globals, so both duet girls and all props follow); off = soft tinted lines
+var ink_edge: ColorRect
+func update_ink() -> void:
+	for girl in [self, duet.partner]:
+		if girl and girl.ink_edge: girl.ink_edge.visible = bool(settings.get("kontur", true))
+	RenderingServer.global_shader_parameter_set("ink_on", 1.0 if bool(settings.get("kontur", true)) else 0.0)
+	RenderingServer.global_shader_parameter_set("ink_px", maxf(1.5, 1.9 * float(settings.scale)))      # render-target px (2x supersampled)
+
 func set_scale_pct(p: int) -> void:
 	settings.scale = p / 100.0
 	var w := get_window()
@@ -736,6 +752,7 @@ func set_scale_pct(p: int) -> void:
 	w.size = Vector2i(Vector2(BASE) * float(settings.scale))
 	w.position = Vector2i(bottom.x - w.size.x, bottom.y - w.size.y)
 	screen.size = Vector2i(Vector2(w.size) * SS)
+	update_ink()
 	if duet.partner: duet.partner.screen.size = screen.size
 	if perch == "": clamp_to_screen()
 	if perch == "": settings.x = w.position.x; settings.y = w.position.y
@@ -778,6 +795,13 @@ func setup_sounds() -> void:
 	player = AudioStreamPlayer.new()
 	add_child(player)
 	player.volume_db = -12.0
+	voice = Voice.new(); add_child(voice)
+
+# her babble voice, one call per typed bubble character (bubble.gd); same rules as sound() plus its own toggle
+func voice_char(text: String, i: int) -> void:
+	if not settings.sound or not bool(settings.get("glos", true)) or render_mode or hidden_fs or brain.app_cat in GAMES: return
+	voice.configure(eff_provider(), String(settings.get("osobowosc", "iskra")))
+	voice.on_char(text, i)
 
 func _make_sound(n: String) -> AudioStreamWAV:
 	if n == "pop": return _bloop()
@@ -1498,6 +1522,17 @@ func run_render(args: PackedStringArray) -> void:
 		return
 	if args.has("--panel"):
 		await render_panel(out); return
+	if args.has("--voices"):                                 # preview/voices/<model>_<personality>.wav: one line each
+		DirAccess.make_dir_recursive_absolute(ROOT.path_join("preview/voices"))
+		var vo := Voice.new(); add_child(vo)
+		for pv in Voice.TIMBRE:
+			for pe in Voice.STYLE:
+				vo.configure(pv, pe)
+				var t0 := Time.get_ticks_usec()
+				var line := "Gotowe! Wszystko działa, możesz sprawdzić?"
+				vo.render_line(line).save_to_wav(ROOT.path_join("preview/voices/%s_%s.wav" % [pv, pe]))
+				print("voice %s %s %.1f ms" % [pv, pe, (Time.get_ticks_usec() - t0) / 1000.0])
+		return
 	if args.has("--morph"):
 		await render_morph(out, args); return
 	if args.has("--quick"):

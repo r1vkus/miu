@@ -57,6 +57,7 @@ func tick(dt: float) -> void:
 		if ci != last_char and ci >= 0 and ci < total:
 			last_char = ci
 			app.face.say_char(text[ci])
+			app.voice_char(text, ci)
 	var typed_at := total / 26.0
 	if active and age > typed_at + hold: active = false
 	alpha = lerpf(alpha, 1.0 if active else 0.0, 1.0 - exp(-dt * (14.0 if active else 7.0)))

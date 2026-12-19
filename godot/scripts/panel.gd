@@ -283,6 +283,8 @@ func _page_model(p: VBoxContainer) -> void:
 	c2.add_child(_label("W trybie Auto Miu korzysta z lokalnych stanów T3 i hooków Claude Code.", 11, DIM, false, true))
 
 func _page_look(p: VBoxContainer) -> void:
+	var ck := _card(p, "Styl")
+	_toggle(ck, "Czarny kontur jak w anime", "Ostra czarna kreska na włosach, ubraniu i ciele. Wyłącz = miękka, w kolorze.", "kontur")
 	var c := _card(p, "Fryzura")
 	_toggle(c, "Warstwowe fale", "Asymetryczna grzywka i podkręcone pasma. Wyłącz, by wrócić do prostszej fryzury.", "loki")
 	var c2 := _card(p, "Kolor włosów")
@@ -362,7 +364,8 @@ func _page_behave(p: VBoxContainer) -> void:
 	_toggle(c2, "Siada na oknach", "Czasem przysiądzie na krawędzi okna i macha nogami.", "okna")
 	_toggle(c2, "Można nią rzucać", "Złap, rozpędź i puść.", "rzut")
 	var c3 := _card(p, "Inne")
-	_toggle(c3, "Dźwięki", "Ciche popnięcia przy dymkach.", "sound")
+	_toggle(c3, "Dźwięki", "Dzwonek, gdy gotowe, czeka albo coś padło.", "sound")
+	_toggle(c3, "Głos", "Słodkie gaworzenie przy dymkach. Barwa zależy od modelu AI, melodia od charakteru. Działa, gdy dźwięki są włączone.", "glos")
 	_toggle(c3, "Uruchamiaj z Windows", "", "autostart")
 
 func _page_remind(p: VBoxContainer) -> void:
