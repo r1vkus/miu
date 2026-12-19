@@ -127,7 +127,7 @@ func _card(parent: Control, t := "", desc := "") -> VBoxContainer:
 	return v
 
 func _dot(c: Color, d := 14) -> Panel:
-	var p := Panel.new(); p.custom_minimum_size = Vector2(d, d)
+	var p := Panel.new(); p.custom_minimum_size = Vector2(d, d); p.size_flags_vertical = Control.SIZE_SHRINK_CENTER; p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(d / 2); s.border_color = Color(0, 0, 0, 0.35); s.set_border_width_all(1)
 	p.add_theme_stylebox_override("panel", s); p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
@@ -201,7 +201,7 @@ func _build() -> void:
 	var side := VBoxContainer.new(); side.custom_minimum_size = Vector2(178, 0); side.add_theme_constant_override("separation", 2)
 	sidep.add_child(side)
 	var hdr := HBoxContainer.new(); hdr.add_theme_constant_override("separation", 9); side.add_child(hdr)
-	var av := TextureRect.new(); av.custom_minimum_size = Vector2(30, 30)
+	var av := TextureRect.new(); av.custom_minimum_size = Vector2(30, 30); av.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	av.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; av.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; hdr.add_child(av)
 	var dot := _dot(accent, 1); dot.visible = false; hdr.add_child(dot)
 	var hv := VBoxContainer.new(); hv.add_theme_constant_override("separation", -2); hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hdr.add_child(hv)
@@ -235,12 +235,13 @@ func _build() -> void:
 	side.add_child(_label("Zmiany zapisują się od razu.", 11, DIM.darkened(0.2), false, true))
 	# pages
 	var cm := MarginContainer.new(); cm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for sd in [["left", 28], ["right", 20], ["top", 22], ["bottom", 16]]: cm.add_theme_constant_override("margin_" + sd[0], sd[1])
+	for sd in [["left", 28], ["right", 8], ["top", 22], ["bottom", 16]]: cm.add_theme_constant_override("margin_" + sd[0], sd[1])
 	row.add_child(cm)
 	var scroll := ScrollContainer.new(); scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	cm.add_child(scroll)
-	var stack := VBoxContainer.new(); stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL; scroll.add_child(stack)
+	var sm := MarginContainer.new(); sm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sm.add_theme_constant_override("margin_right", 14); scroll.add_child(sm)
+	var stack := VBoxContainer.new(); stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sm.add_child(stack)
 	_page_model(_page(stack, "model", "Model AI", "Kto teraz pracuje i jak ma przez to wyglądać."))
 	_page_look(_page(stack, "look", "Wygląd", "Fryzura, kolory, dodatki, rozmiar i płynność."))
 	_page_persona(_page(stack, "persona", "Osobowość", "Charakter, gadatliwość i własne teksty."))

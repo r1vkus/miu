@@ -63,14 +63,14 @@ func _draw() -> void:
 			draw_line(ic, ic + Vector2(cos(ang), sin(ang)) * 4.0, Color(col, a), 1.6, true)
 			draw_line(ic, ic + Vector2(0, -3.2), Color(col, a), 1.6, true)
 		"wait", "err":
-			draw_circle(ic, 6.0, Color(col, a))
+			draw_circle(ic, 6.0, Color(col, a), true, -1.0, true)
 			draw_line(ic + Vector2(0, -3.4), ic + Vector2(0, 0.8), Color(CARD, a), 1.8, true)
-			draw_circle(ic + Vector2(0, 3.0), 1.0, Color(CARD, a))
+			draw_circle(ic + Vector2(0, 3.0), 1.0, Color(CARD, a), true, -1.0, true)
 		"done":
-			draw_circle(ic, 6.0, Color(col, a))
+			draw_circle(ic, 6.0, Color(col, a), true, -1.0, true)
 			draw_polyline(PackedVector2Array([ic + Vector2(-3, 0), ic + Vector2(-0.8, 2.4), ic + Vector2(3.2, -2.4)]), Color(CARD, a), 1.8, true)
 		"focus":
 			draw_arc(ic, 5.5, 0, TAU, 20, Color(col, a), 1.6, true)
 			draw_arc(ic, 2.6, 0, TAU, 14, Color(col, a), 1.6, true)
-			draw_circle(ic, 0.9, Color(col, a))
+			draw_circle(ic, 0.9, Color(col, a), true, -1.0, true)
 	draw_string(f, Vector2(r.position.x + 22, c.y + fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(INK, a))

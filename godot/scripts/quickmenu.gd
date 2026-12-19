@@ -27,7 +27,7 @@ const DANGER := Color("ef6b5a")
 # created but never seen).
 func _init() -> void:
 	title = "Miu – menu"
-	borderless = true; transparent = true; transparent_bg = true
+	borderless = true; transparent = false; transparent_bg = false     # opaque: GL-compat subwindows show black instead of alpha; the helper rounds the corners natively
 	unresizable = true; always_on_top = true; transient = false; unfocusable = true
 	wrap_controls = true
 
@@ -35,17 +35,19 @@ func _ready() -> void:
 	accent = app.ACCENT.get(app.eff_provider(), app.ACCENT.claude)
 	theme = _theme()
 	card = PanelContainer.new()
-	var cs := _box(BG, 12, LINE, 1)
-	cs.shadow_color = Color(0, 0, 0, 0.5); cs.shadow_size = 14; cs.shadow_offset = Vector2(0, 6)
+	var cs := _box(BG, 0)
+	cs.anti_aliasing = false
 	cs.content_margin_left = 6; cs.content_margin_right = 6; cs.content_margin_top = 6; cs.content_margin_bottom = 6
 	card.add_theme_stylebox_override("panel", cs)
-	# the shadow needs room inside the window
-	var pad := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + side, 12)
-	add_child(pad); pad.add_child(card)
+	add_child(card)
 	_rebuild()
 	close_requested.connect(_close)
 	app.helper_udp.put_packet("menu1".to_utf8_buffer())
+	if not is_embedded():
+		var hwnd := DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window_id())
+		var bc := BG.blend(Color(1, 1, 1, 0.12))
+		var colorref := int(bc.r8) | (int(bc.g8) << 8) | (int(bc.b8) << 16)
+		app.helper_udp.put_packet(("round:%d:%d" % [hwnd, colorref]).to_utf8_buffer())
 	_place()
 
 func _exit_tree() -> void:
@@ -179,7 +181,7 @@ class Switch extends Control:
 		var e := k * k * (3.0 - 2.0 * k)
 		var track := Color(1, 1, 1, 0.13).lerp(accent, e)
 		draw_style_box(_cap(track), Rect2(Vector2.ZERO, size))
-		draw_circle(Vector2(8.5 + e * 13.0, 8.5), 6.5, Color(1, 1, 1, 0.92 + 0.08 * e))
+		draw_circle(Vector2(8.5 + e * 13.0, 8.5), 6.5, Color(1, 1, 1, 0.92 + 0.08 * e), true, -1.0, true)
 	func _cap(c: Color) -> StyleBoxFlat:
 		var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(9); s.anti_aliasing = true; return s
 
@@ -194,7 +196,7 @@ func _rebuild() -> void:
 	# header: avatar, name, what's going on
 	var hm := MarginContainer.new(); hm.add_theme_constant_override("margin_left", 6); hm.add_theme_constant_override("margin_top", 4); hm.add_theme_constant_override("margin_bottom", 4); body.add_child(hm)
 	var hh := HBoxContainer.new(); hh.add_theme_constant_override("separation", 10); hm.add_child(hh)
-	var av := TextureRect.new(); av.texture = Icons.avatar(app.eff_provider()); av.custom_minimum_size = Vector2(34, 34)
+	var av := TextureRect.new(); av.texture = Icons.avatar(app.eff_provider()); av.custom_minimum_size = Vector2(34, 34); av.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	av.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; av.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; hh.add_child(av)
 	if app.duet.paired:
 		var mate := av.duplicate() as TextureRect

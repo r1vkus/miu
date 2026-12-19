@@ -10,7 +10,7 @@ var ROOT := ""          # towarzyszka/ folder
 var DATA := ""
 var settings := {"x": -1, "y": -1, "scale": 1.0, "quiet": true, "sound": false, "hidden": false,
 	"tasks_today": 0, "tasks_date": "", "last_greet": "", "model": "",
-	"duet": true, "gdzie": "czat", "znika": true, "powiadomienia": true, "apps": true, "okna": true, "rzut": true, "przypomnienia": true, "miga": true, "przybiega": false, "plakietka": true, "wlosy": "auto", "provider": "claude", "prov_lock": "", "theme_v": 0, "gadatliwosc": 2, "osobowosc": "iskra", "reminders": [], "uszka": false, "choker": true, "loki": false, "pletwy": false, "opaska": false, "fartuszek": false, "ogon": false, "eko": false, "koszulka": "krem", "spodniczka": "grafit", "nogi": "czarne", "sluchawki": false, "kokarda": false, "okulary": false, "rekawy": true, "stroj": "auto", "dock_m": "in", "dock_fx": 0.8, "dock_dx": -6.0, "dock_dy": 4.0, "stats": {}, "stats_prev": {}}
+	"duet": true, "gdzie": "czat", "znika": false, "powiadomienia": true, "apps": true, "okna": true, "rzut": true, "przypomnienia": true, "miga": true, "przybiega": false, "plakietka": true, "wlosy": "auto", "provider": "claude", "prov_lock": "", "theme_v": 0, "gadatliwosc": 2, "osobowosc": "iskra", "reminders": [], "uszka": false, "choker": true, "loki": false, "pletwy": false, "opaska": false, "fartuszek": false, "ogon": false, "eko": false, "koszulka": "krem", "spodniczka": "grafit", "nogi": "czarne", "sluchawki": false, "kokarda": false, "okulary": false, "rekawy": true, "stroj": "auto", "dock_m": "in", "dock_fx": 0.8, "dock_dx": -6.0, "dock_dy": 4.0, "stats": {}, "stats_prev": {}}
 
 var screen: SubViewport
 var view: TextureRect
@@ -202,14 +202,34 @@ func wanted() -> bool:
 
 func pres_y() -> float: return (1.0 - pres) * (1.0 - pres) * 46.0 * float(settings.scale)
 
+var pres_on := false
 func presence_tick(dt: float) -> void:
 	var on := wanted()
+	var before := pres
 	pres = clampf(pres + (dt / 0.28 if on else -dt / 0.45), 0.0, 1.0)
+	# entrance: pops up with a little spring, a hop and sparkles; exit: shrinks away in a puff
+	if before <= 0.0 and pres > 0.0:
+		pres_on = true
+		if not hidden_fs and not settings.hidden: fx.sparkles(6, ACCENT.get(eff_provider(), ACCENT.claude)); rig.hop(0.045, 0.32)
+	elif before > 0.3 and pres <= 0.3 and not on:
+		pres_on = false
+		if not hidden_fs and not settings.hidden: fx.poof()
 	if plugin and not docked_in_front(): pres = 0.0
 	if pres == 0.0 and peeking and not on:
 		peeking = false; helper_udp.put_packet("peek0".to_utf8_buffer()); bubble.active = false; bubble.alpha = 0.0
 	view.modulate.a = pres * pres * (3.0 - 2.0 * pres)
-	if not duet.paired: view.position = Vector2(0, pres_y())
+	if not duet.paired:
+		view.position = Vector2(0, pres_y())
+		var k := pres
+		var sc := 1.0
+		if pres < 1.0:
+			if pres_on:      # ease-out-back: overshoots to ~1.06 and settles
+				var c := 1.9; var u := k - 1.0
+				sc = lerpf(0.72, 1.0, 1.0 + (c + 1.0) * u * u * u + c * u * u)
+			else:
+				sc = lerpf(0.78, 1.0, k)
+		view.pivot_offset = Vector2(view.size.x * 0.5, view.size.y * 0.92)
+		view.scale = Vector2.ONE * sc
 
 func gone() -> bool: return pres <= 0.0
 
@@ -737,45 +757,91 @@ func quit_app() -> void:
 	get_tree().quit()
 
 # ---------------------------------------------------------------- sounds (gentle, generated, default OFF)
+# Plucked-string synthesis (Karplus-Strong): each note is a short noise burst ringing through a tuned delay line, so it
+# sounds like a kalimba / music box, not a beep. Small random detune, timing and loudness per note, a touch of room.
+# Built on first use (sound is off by default, so most starts never pay for it).
+const NOTE := {"C5": 523.25, "D5": 587.33, "E5": 659.26, "G5": 783.99, "A5": 880.0, "C6": 1046.5, "D6": 1174.66, "E6": 1318.51, "G6": 1567.98, "A4": 440.0, "F4": 349.23, "D4": 293.66}
+const SOUND_SPEC := {
+	"done": [["C5", 0.0, 0.8], ["E5", 0.11, 0.7], ["G5", 0.22, 0.75], ["C6", 0.36, 0.6]],
+	"yay": [["G5", 0.0, 0.7], ["C6", 0.09, 0.75]],
+	"call": [["E5", 0.0, 0.75], ["A5", 0.14, 0.8], ["E5", 0.42, 0.55], ["A5", 0.56, 0.6]],
+	"err": [["A4", 0.0, 0.7], ["F4", 0.16, 0.6]],
+	"morph": [["C5", 0.0, 0.5], ["D5", 0.05, 0.5], ["E5", 0.1, 0.55], ["G5", 0.15, 0.55], ["A5", 0.2, 0.6], ["C6", 0.25, 0.6], ["E6", 0.31, 0.55]],
+}
 func setup_sounds() -> void:
 	player = AudioStreamPlayer.new()
 	add_child(player)
-	player.volume_db = -14.0
-	sounds = {"pop": _tone([880.0], 0.07), "yay": _tone([784.0, 988.0, 1319.0], 0.09), "done": _chime([1047.0, 1319.0, 1568.0, 2093.0], 0.085, 0.9),
-		"morph": _chime([1568.0, 1760.0, 2093.0, 2349.0, 2637.0, 3136.0], 0.045, 0.5),
-		"err": _tone([440.0, 370.0], 0.12), "call": _tone([988.0, 784.0, 988.0], 0.08)}
+	player.volume_db = -12.0
 
-# soft bell arpeggio: notes overlap and ring out (task done = "ding-ding-ding")
-func _chime(freqs: Array, step: float, ring: float) -> AudioStreamWAV:
+func _make_sound(n: String) -> AudioStreamWAV:
+	if n == "pop": return _bloop()
 	var rate := 22050
-	var total := int((step * freqs.size() + ring) * rate)
+	var spec: Array = SOUND_SPEC.get(n, SOUND_SPEC.yay)
+	var last := 0.0
+	for nt in spec: last = maxf(last, float(nt[1]))
+	var total := int((last + 1.1) * rate)
 	var buf := PackedFloat32Array(); buf.resize(total)
-	for k in freqs.size():
-		var f: float = freqs[k]; var start := int(k * step * rate)
-		for i in range(0, total - start):
-			var tt := float(i) / rate
-			var env := minf(1.0, i / 60.0) * exp(-tt * 5.5)
-			buf[start + i] += (sin(TAU * f * tt) * 0.5 + sin(TAU * f * 2.01 * tt) * 0.12 * exp(-tt * 9.0)) * env * 0.55
-	var data := PackedByteArray(); data.resize(total * 2)
-	for i in total: data.encode_s16(i * 2, int(clampf(buf[i], -1, 1) * 20000))
-	var s := AudioStreamWAV.new(); s.format = AudioStreamWAV.FORMAT_16_BITS; s.mix_rate = rate; s.data = data
-	return s
+	var rng := RandomNumberGenerator.new()
+	for nt in spec:
+		var f: float = NOTE[nt[0]] * pow(2.0, rng.randf_range(-6.0, 6.0) / 1200.0)           # +-6 cents: not machine-perfect
+		var start := int((float(nt[1]) + rng.randf_range(0.0, 0.012)) * rate)
+		_pluck(buf, start, f, float(nt[2]) * rng.randf_range(0.85, 1.0), rate, rng)
+	_room(buf, rate)
+	return _to_wav(buf, rate)
 
-func _tone(freqs: Array, step: float) -> AudioStreamWAV:
+func _pluck(buf: PackedFloat32Array, start: int, f: float, vel: float, rate: int, rng: RandomNumberGenerator) -> void:
+	var period := maxi(2, int(round(rate / f)))
+	var line := PackedFloat32Array(); line.resize(period)
+	var prev := 0.0
+	for i in period:                                     # soft, slightly low-passed excitation = rounder attack
+		var x := rng.randf_range(-1.0, 1.0)
+		prev = prev * 0.45 + x * 0.55
+		line[i] = prev
+	var n := mini(buf.size() - start, int(1.0 * rate))
+	var idx := 0
+	for i in n:
+		var cur := line[idx]
+		var nxt := line[(idx + 1) % period]
+		line[idx] = (cur + nxt) * 0.5 * 0.9965          # loss: bright attack that mellows as it rings
+		idx = (idx + 1) % period
+		var env := minf(1.0, i / 30.0)
+		buf[start + i] += (cur + sin(TAU * f * 2.0 * i / rate) * 0.08 * exp(-i / (rate * 0.08))) * env * vel * 0.5
+
+func _room(buf: PackedFloat32Array, rate: int) -> void:
+	for tap in [[0.043, 0.22], [0.071, 0.15], [0.113, 0.09]]:   # a few soft early reflections, like a small room
+		var d := int(float(tap[0]) * rate)
+		for i in range(buf.size() - 1, d - 1, -1): buf[i] += buf[i - d] * float(tap[1])
+
+func _bloop() -> AudioStreamWAV:
+	# a water-drop "blip": a short sine whose pitch falls quickly, no edges
 	var rate := 22050
-	var data := PackedByteArray()
-	for f in freqs:
-		var n := int(step * rate)
-		for i in n:
-			var env := minf(1.0, i / 200.0) * exp(-3.5 * float(i) / n)
-			var v := sin(TAU * f * i / rate) * 0.6 + sin(TAU * f * 2.0 * i / rate) * 0.12
-			data.append_array(PackedByteArray([0, 0]))
-			data.encode_s16(data.size() - 2, int(clampf(v * env, -1, 1) * 20000))
+	var n := int(0.11 * rate)
+	var buf := PackedFloat32Array(); buf.resize(n)
+	var ph := 0.0
+	for i in n:
+		var tt := float(i) / rate
+		var f := 520.0 + 700.0 * exp(-tt * 45.0)
+		ph += TAU * f / rate
+		buf[i] = sin(ph) * minf(1.0, i / 40.0) * exp(-tt * 38.0) * 0.8
+	return _to_wav(buf, rate)
+
+func _to_wav(buf: PackedFloat32Array, rate: int) -> AudioStreamWAV:
+	var peak := 0.001
+	for v in buf: peak = maxf(peak, absf(v))
+	var g := 0.7 / peak
+	var data := PackedByteArray(); data.resize(buf.size() * 2)
+	var fade := int(0.05 * rate)
+	for i in buf.size():
+		var e := minf(1.0, float(buf.size() - i) / fade)
+		data.encode_s16(i * 2, int(clampf(buf[i] * g * e, -1, 1) * 26000))
 	var s := AudioStreamWAV.new(); s.format = AudioStreamWAV.FORMAT_16_BITS; s.mix_rate = rate; s.data = data
 	return s
 
 func sound(n: String) -> void:
-	if not settings.sound or render_mode or hidden_fs or brain.app_cat in GAMES or not sounds.has(n): return       # works with bubbles off too
+	if not settings.sound or render_mode or hidden_fs or brain.app_cat in GAMES: return       # works with bubbles off too
+	if not sounds.has(n):
+		if n != "pop" and not SOUND_SPEC.has(n): return
+		sounds[n] = _make_sound(n)
 	player.stream = sounds[n]; player.play()
 
 # ---------------------------------------------------------------- speech
@@ -1302,13 +1368,10 @@ func dock_store() -> void:
 	var pos := Vector2(w.position); var h := dock_rect()
 	var seat := pos + seat_px()
 	var mid := pos + ws * 0.5
-	if not plugin and not h.grow(40.0).has_point(mid) and not (absf(seat.y - h.position.y) < 55.0 and seat.x > h.position.x and seat.x < h.end.x):
-		# dropped away from the app window (e.g. on the other monitor): unstick and stay right there
-		settings.gdzie = "wszedzie"; dockwin = {}; dock_prev = Rect2(); dock_seat = false; rig.seated = 0.0
-		send_dock(); clamp_to_screen()
-		settings.x = w.position.x; settings.y = w.position.y; save_settings()
-		summon(20.0); bubble.show_text("Teraz jestem wszędzie. W menu wrócę do czatu.", 3)
-		return
+	if not h.grow(40.0).has_point(mid) and not (absf(seat.y - h.position.y) < 55.0 and seat.x > h.position.x and seat.x < h.end.x):
+		# dropped away from the app window: "in chat" means in chat, so she hops back inside; "everywhere" is a menu choice
+		rig.hop(0.06, 0.4)
+		bubble.show_text("Zostaję w czacie. „Wszędzie” jest w menu.", 3)
 	if dock_top_ok(h) and absf(seat.y - h.position.y) < 55.0 and seat.x > h.position.x and seat.x < h.end.x:
 		settings.dock_m = "top"; settings.dock_fx = (seat.x - h.position.x) / maxf(1.0, h.size.x)
 		brain.on_landed_perch()
@@ -1400,6 +1463,13 @@ func run_render(args: PackedStringArray) -> void:
 		for i in 3: await RenderingServer.frame_post_draw
 	if args.has("--duet"):
 		await render_duet(out)
+		return
+	if args.has("--sounds"):
+		DirAccess.make_dir_recursive_absolute(ROOT.path_join("preview/sounds"))
+		for n in ["done", "yay", "call", "err", "morph", "pop"]:
+			var t0 := Time.get_ticks_msec()
+			_make_sound(n).save_to_wav(ROOT.path_join("preview/sounds/%s.wav" % n))
+			print("sound ", n, " ", Time.get_ticks_msec() - t0, " ms")
 		return
 	if args.has("--panel"):
 		await render_panel(out); return

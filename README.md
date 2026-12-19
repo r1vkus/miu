@@ -33,12 +33,13 @@ Reaguje w **nowych** sesjach Claude Code.
 Wymagania: Windows 10/11 i Claude Code. Opcjonalnie Node.js (skill `miu`: „powiedz Miu, żeby…”, zmiana tekstów na żywo)
 i Python (integracja z T3 Code: postać zależna od otwartego czatu).
 
-## Dwie wersje
+## Gdzie stoi
 
-- **Miu (w Claude)**: plugin. Widać ją tylko w oknie z Claude, działa najwyżej w 30 FPS i po 10 minutach ciszy sama
-  się wyłącza. Następny prompt odpala ją znowu.
-- **Miu**: apka. Stoi tam, gdzie ją postawisz, ma ikonkę w zasobniku i pełną płynność. Prawy klik na niej otwiera menu,
-  a w nim są ustawienia.
+Plugin sam ją odpala przy pierwszym prompcie, skrót „Miu” jest tylko do ręcznego włączenia. Prawy klik na niej otwiera
+menu, a w nim „Miejsce”:
+
+- **W czacie**: widać ją tylko w oknie z Claude, działa najwyżej w 30 FPS i po 10 minutach ciszy sama się wyłącza.
+- **Wszędzie**: stoi tam, gdzie ją postawisz, z ikonką w zasobniku i pełną płynnością.
 
 Zużycie w spoczynku: ok. 25 MB RAM i ok. 0,3% CPU. Na pełnym ekranie (gry, filmy) sama się chowa i nie kradnie fokusu.
 

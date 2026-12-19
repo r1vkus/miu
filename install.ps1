@@ -1,7 +1,7 @@
 # Miu - instalator (Windows 10/11). Uruchom z folderu repo:
 #   powershell -ExecutionPolicy Bypass -File install.ps1
 # Robi: pobiera gotowe pliki programu (GitHub Release tego repo), instaluje plugin "miu" do Claude Code,
-# robi skroty "Miu" i "Miu (w Claude)" na pulpicie i w Start, i odpala ja. Nic nie wysyla, zero telemetrii.
+# robi skrot "Miu" na pulpicie i w Start, i odpala ja. Nic nie wysyla, zero telemetrii.
 # Odinstalowanie: powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
 param([switch]$Uninstall)
 $ErrorActionPreference = 'Stop'
@@ -33,7 +33,7 @@ $script:claude = Find-Claude
 try { & node "$root\tools\iskra.js" quit 2>$null | Out-Null } catch { }   # no Node.js: nothing to quit this way
 
 if ($Uninstall) {
-    if ($script:claude) { foreach ($d in Get-ClaudeDirs) { Invoke-Claude $d @('uninstall', 'miu@miu'); Invoke-Claude $d @('marketplace', 'remove', 'miu') } }
+    if ($script:claude) { foreach ($d in Get-ClaudeDirs) { Invoke-Claude $d @('uninstall', 'miu@miu'); Invoke-Claude $d @('uninstall', 'miu-pane@miu'); Invoke-Claude $d @('marketplace', 'remove', 'miu') } }
     Remove-Item (Join-Path $desk 'Miu.lnk'), (Join-Path $desk 'Miu (w Claude).lnk') -ErrorAction SilentlyContinue
     Remove-Item $start -Recurse -ErrorAction SilentlyContinue
     reg delete 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run' /v Iskra /f 2>$null | Out-Null
@@ -59,7 +59,7 @@ if ($script:claude) {
     $n = 0
     foreach ($d in Get-ClaudeDirs) {
         Invoke-Claude $d @('marketplace', 'add', $root); Invoke-Claude $d @('marketplace', 'update', 'miu')
-        Invoke-Claude $d @('install', 'miu@miu'); Invoke-Claude $d @('update', 'miu@miu'); $n++
+        Invoke-Claude $d @('install', 'miu@miu'); Invoke-Claude $d @('update', 'miu@miu'); Invoke-Claude $d @('install', 'miu-pane@miu'); Invoke-Claude $d @('update', 'miu-pane@miu'); $n++
     }
     Write-Host "Plugin miu zainstalowany w $n konfiguracjach Claude Code (dziala w nowych sesjach)."
 } else { Write-Host 'Nie znalazlem Claude Code (komenda claude). Zainstaluj go i odpal ten skrypt jeszcze raz.' }
@@ -67,8 +67,9 @@ if ($script:claude) {
 # 3) shortcuts with the icon
 New-Item -ItemType Directory -Force $start | Out-Null
 foreach ($dir in @($desk, $start)) {
-    foreach ($x in @(@{n = 'Miu'; a = "`"$root\Iskra.vbs`""; d = 'Miu - apka: stoi gdzie chcesz, ikonka w zasobniku'},
-                     @{n = 'Miu (w Claude)'; a = "`"$root\Iskra.vbs`" plugin"; d = 'Miu - tylko w oknie z Claude, lekka'})) {
+    # one shortcut: the plugin starts her on its own anyway, and "W czacie / Wszedzie" is in her right-click menu
+    Remove-Item (Join-Path $dir 'Miu (w Claude).lnk') -ErrorAction SilentlyContinue
+    foreach ($x in @(@{n = 'Miu'; a = "`"$root\Iskra.vbs`""; d = 'Miu - towarzyszka dla Claude Code'})) {
         $l = $ws.CreateShortcut((Join-Path $dir ($x.n + '.lnk')))
         $l.TargetPath = "$env:WINDIR\System32\wscript.exe"; $l.Arguments = $x.a; $l.WorkingDirectory = $root
         $l.IconLocation = "$root\assets\miu.ico,0"; $l.Description = $x.d; $l.Save()

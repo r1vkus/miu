@@ -1,7 +1,18 @@
 {
   "name": "miu",
-  "owner": { "name": "Last Breath" },
+  "owner": {
+    "name": "Last Breath"
+  },
   "plugins": [
-    { "name": "miu", "source": "./plugin", "description": "Miu: a small 3D girl who lives in the Claude window, shows what Claude is doing and tells you when it's done or needs you." }
+    {
+      "name": "miu",
+      "source": "./plugin",
+      "description": "Miu: a small 3D girl who lives in the Claude window, shows what Claude is doing and tells you when it's done or needs you."
+    },
+    {
+      "name": "miu-pane",
+      "source": "./plugin-pane",
+      "description": "Miu in a pane beside the chat (Claude Code Desktop, VS Code, terminal): pictures that follow what Claude does. No extra program."
+    }
   ]
 }

@@ -90,7 +90,7 @@ static func get_def(name: String) -> Dictionary:
 		"pet":
 			return {"pose": arms(SHY, SHY, {"head_r": 9.0, "head_p": 4.0, "l_curl": 0.6, "r_curl": 0.6, "look_w": 0.0}), "face": "bliss", "gesture": "pet"}
 		"drag":
-			return {"pose": arms(FLAIL, FLAIL, {"legs_swing": 1.0, "head_p": -4.0, "l_curl": 0.2, "r_curl": 0.2, "breath": 0.5}), "face": "excited", "gesture": "flail", "stiff": 18.0}
+			return {"pose": arms(FLAIL, FLAIL, {"legs_swing": 0.45, "head_p": -4.0, "l_curl": 0.2, "r_curl": 0.2, "breath": 0.5}), "face": "excited", "gesture": "flail", "stiff": 18.0}
 		# --- sitting on a window edge
 		"peek":   # leans over the edge, looks down at what you're doing
 			return {"pose": arms(EDGE, EDGE, {"lean": 13.0, "head_p": 20.0, "l_curl": 0.7, "r_curl": 0.7}), "face": "huh", "look": Vector2(0.0, -0.8)}

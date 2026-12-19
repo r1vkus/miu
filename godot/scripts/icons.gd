@@ -51,6 +51,7 @@ static func avatar(provider: String) -> Texture2D:
 	var p := root.path_join("avatars/%s.png" % provider)
 	if not FileAccess.file_exists(p): p = root.path_join("icon.png")
 	var img := Image.load_from_file(p)
+	if img: img.generate_mipmaps()     # shown at ~42 px from 128 px: mipmaps keep the round edge smooth
 	var t: Texture2D = ImageTexture.create_from_image(img) if img else null
 	cache[key] = t
 	return t

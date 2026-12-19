@@ -17,6 +17,7 @@ using System.Threading;
 
 static unsafe class Helper
 {
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int v, int size);
     [DllImport("user32.dll")] static extern bool EnumWindows(delegate* unmanaged<IntPtr, IntPtr, int> cb, IntPtr p);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
@@ -216,6 +217,13 @@ static unsafe class Helper
                         else if (s == "press") checkPress = true;
                         else if (s == "menu1") menuOpen = true;
                         else if (s == "menu0") menuOpen = false;
+                        else if (s.StartsWith("round:"))
+                        {   // Windows 11 native rounded corners + 1px border for an opaque popup (menu): no transparency needed
+                            var parts = s.Substring(6).Split(':');
+                            var h = (IntPtr)long.Parse(parts[0]);
+                            int pref = 2; DwmSetWindowAttribute(h, 33, ref pref, 4);
+                            if (parts.Length > 1) { int col = int.Parse(parts[1]); DwmSetWindowAttribute(h, 34, ref col, 4); }
+                        }
                         else if (s == "hit1") SetHit(true);
                         else if (s == "hit0") SetHit(false);
                         else if (s == "peek1") peek = true;
