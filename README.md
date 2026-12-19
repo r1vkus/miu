@@ -1,0 +1,63 @@
+# Miu: towarzyszka dla Claude Code
+
+![Miu w każdym stroju](docs/img/stroje.png)
+
+Mała dziewczyna 3D, która siedzi w oknie Claude Code i na żywo pokazuje, co robi agent:
+
+- skupia się i stuka w klawiaturę, gdy pisze kod; bierze lupę, gdy szuka,
+- cieszy się, gdy testy przejdą; martwi się przy błędach, a po 3 z rzędu łapie się za głowę,
+- macha i woła, gdy Claude czeka na twoją zgodę; mówi „gotowe ✓” z nazwą projektu i dzwoni,
+- nudzi się i zasypia, gdy nic się nie dzieje; rano wita, a w nocy ziewa i każe iść spać,
+- każdy model ma własny strój (Claude, ChatGPT/Codex, Gemini, DeepSeek, Qwen, Grok, inne). Przy zmianie modelu przebiera się z obrotem.
+
+![Przebieranie](docs/img/przebieranie.png)
+
+## Instalacja
+
+Najprościej powiedz swojemu Claude Code:
+
+> Pobierz i zainstaluj Miu z https://github.com/r1vkus/miu
+
+Albo ręcznie, w PowerShellu:
+
+```powershell
+git clone https://github.com/r1vkus/miu "$env:USERPROFILE\miu"
+cd "$env:USERPROFILE\miu"
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+Instalator pobiera gotowy program (ok. 40 MB, z zakładki Releases tego repo) i instaluje plugin `miu` do Claude Code
+(hooki + skill do zmiany jej charakteru i tekstów). Robi też skróty na pulpicie i w Start, a potem ją odpala.
+Reaguje w **nowych** sesjach Claude Code.
+
+Wymagania: Windows 10/11 i Claude Code. Opcjonalnie Node.js (skill `miu`: „powiedz Miu, żeby…”, zmiana tekstów na żywo)
+i Python (integracja z T3 Code: postać zależna od otwartego czatu).
+
+## Dwie wersje
+
+- **Miu (w Claude)**: plugin. Widać ją tylko w oknie z Claude, działa najwyżej w 30 FPS i po 10 minutach ciszy sama
+  się wyłącza. Następny prompt odpala ją znowu.
+- **Miu**: apka. Stoi tam, gdzie ją postawisz, ma ikonkę w zasobniku i pełną płynność. Prawy klik na niej otwiera menu,
+  a w nim są ustawienia.
+
+Zużycie w spoczynku: ok. 25 MB RAM i ok. 0,3% CPU. Na pełnym ekranie (gry, filmy) sama się chowa i nie kradnie fokusu.
+
+## Prywatność
+
+Zero internetu i zero telemetrii. Hook wysyła do niej przez localhost tylko typ zdarzenia, nazwę narzędzia i nazwę
+folderu projektu. Treść promptów i kodu nigdy nie opuszcza hooka. Hook kończy się w < 150 ms i zawsze kończy się sukcesem,
+więc gdy Miu jest wyłączona, Claude Code działa normalnie.
+
+## Odinstalowanie
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall
+```
+
+## Licencje
+
+- Kod: MIT (plik `LICENSE`).
+- Model postaci: przerobiony model przykładowy VRoid (© pixiv Inc.). Jego licencja VRM pozwala na modyfikację
+  i redystrybucję.
+- Silnik: [Godot](https://godotengine.org) (MIT). Dodatki [godot-vrm i MToon](https://github.com/V-Sekai/godot-vrm) (MIT).
+  Czcionka Nunito (SIL OFL).

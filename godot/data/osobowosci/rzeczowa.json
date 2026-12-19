@@ -1,0 +1,119 @@
+{
+ "opis": "Rzeczowa: krótko, konkretnie, bez gadania.",
+ "linie": {
+  "greet": [
+   "{p}. Gotowa.",
+   "Start: {p}.",
+   "Sesja {p}.",
+   "Jestem.",
+   "Działamy.",
+   "OK."
+  ],
+  "done": [
+   "✓ {p}",
+   "Gotowe: {p}.",
+   "{p} ✓",
+   "Zrobione.",
+   "Zakończone ✓",
+   "Koniec tury."
+  ],
+  "success": [
+   "Testy OK.",
+   "Zielono.",
+   "Przeszło.",
+   "Testy ✓",
+   "OK.",
+   "Bez błędów."
+  ],
+  "error": [
+   "Błąd.",
+   "Coś padło.",
+   "Nieudane.",
+   "Do poprawy.",
+   "Błąd narzędzia.",
+   "Sprawdź log."
+  ],
+  "stress": [
+   "Kolejny błąd.",
+   "Seria błędów.",
+   "Kilka nieudanych prób."
+  ],
+  "panic": [
+   "Dużo błędów. Sprawdź.",
+   "Pętla? Zerknij.",
+   "Za dużo porażek."
+  ],
+  "waiting": [
+   "Wymagana zgoda.",
+   "Czeka na ciebie.",
+   "Decyzja potrzebna.",
+   "Twój ruch.",
+   "Pytanie od Claude'a.",
+   "Zerknij."
+  ],
+  "nudge": [
+   "Dalej czeka.",
+   "Bez odpowiedzi.",
+   "Czeka.",
+   "Przypominam: zgoda."
+  ],
+  "idle": [
+   "Woda.",
+   "Postawa.",
+   "Przerwa?",
+   "—",
+   "Ok.",
+   "Spokojnie."
+  ],
+  "click": [
+   "Tak?",
+   "Hm?",
+   "Słucham.",
+   "Jestem.",
+   "?",
+   "Mhm."
+  ],
+  "click_pout": [
+   "Nie trzeba.",
+   "Ok.",
+   "Wystarczy.",
+   "Hm."
+  ],
+  "pet": [
+   "Dzięki.",
+   "Ok.",
+   "Mhm.",
+   "Przyjęte."
+  ],
+  "poke": [
+   "Policzek. Ok.",
+   "Szturchnięcie odnotowane.",
+   "Hm.",
+   "Wystarczy."
+  ],
+  "skirt": [
+   "Nie.",
+   "Poza zakresem.",
+   "Odmowa.",
+   "Stop."
+  ],
+  "commit": [
+   "Commit ✓",
+   "Zapisane.",
+   "Commit poszedł.",
+   "W repo."
+  ],
+  "night": [
+   "Późno.",
+   "Sen?",
+   "Godzina nocna.",
+   "Kończymy?"
+  ],
+  "milestone": [
+   "{n} zadań.",
+   "Licznik: {n}.",
+   "{n} ✓",
+   "Dziś {n}."
+  ]
+ }
+}

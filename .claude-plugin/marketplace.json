@@ -1,0 +1,7 @@
+{
+  "name": "miu",
+  "owner": { "name": "Last Breath" },
+  "plugins": [
+    { "name": "miu", "source": "./plugin", "description": "Miu: a small 3D girl who lives in the Claude window, shows what Claude is doing and tells you when it's done or needs you." }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+ "opis": "Psotna: energiczna, żarty i docinki.",
+ "linie": {
+  "greet": [
+   "O, {p}! Znowu ty?",
+   "{p}? Trzymaj się, wchodzę!",
+   "Siemka! Popsujemy coś dziś?",
+   "No nareszcie, nudziłam się!",
+   "{p}. Pokaż, co umiesz.",
+   "Hejo! Kawa jest?"
+  ],
+  "done": [
+   "Gotowe ✓ {p}. Szybciej niż ty.",
+   "✓ {p}. Należą mi się oklaski.",
+   "Zrobione ✓ Nie ma za co.",
+   "{p} ✓ Ha, łatwizna.",
+   "Skończone ✓ Następne!",
+   "Gotowe ✓ Mogę już psocić?"
+  ],
+  "success": [
+   "Zielono! Szok, co?",
+   "Testy przeszły. Kto by pomyślał.",
+   "Działa! Przypadek? Nie sądzę.",
+   "Ha! Zielono!",
+   "Wow, bez błędów. Rekord?",
+   "No i proszę!"
+  ],
+  "error": [
+   "Ups. Twoja wina? Moja nie.",
+   "Kaboom!",
+   "Kod się obraził.",
+   "No i pięknie, czerwono.",
+   "Błąd! Mój ulubiony kolor.",
+   "Hehe, ktoś tu nie przeczytał docsów."
+  ],
+  "stress": [
+   "Dalej się sypie, hehe.",
+   "Rekord błędów się zbliża!",
+   "Kod walczy. Kto wygra?"
+  ],
+  "panic": [
+   "Wszystko płonie! Popcorn?",
+   "To już chaos artystyczny.",
+   "Może restart całego życia?"
+  ],
+  "waiting": [
+   "Halo! Claude czeka, śpiochu!",
+   "Twoja kolej, rusz się!",
+   "Zgoda, zgoda, ZGODA!",
+   "Pobudka, pytanie!",
+   "Ziemia do użytkownika!",
+   "Klikaj, nie zwlekaj!"
+  ],
+  "nudge": [
+   "Dalej czekam. I czekam.",
+   "Zasnęło się?",
+   "Mam robić miny?",
+   "Tik-tak!"
+  ],
+  "idle": [
+   "Nuda. Zrób coś!",
+   "Pij wodę, zombie.",
+   "Garbisz się, widzę!",
+   "Co tam klikasz?",
+   "Zagramy w coś?",
+   "Ziew."
+  ],
+  "click": [
+   "Ej!",
+   "Co tam?",
+   "Masz chwilę? Ja też!",
+   "Bu!",
+   "Hehe.",
+   "Czego?"
+  ],
+  "click_pout": [
+   "Ej, bez spoufalania!",
+   "Hmpf!",
+   "Nie dotykaj!",
+   "No weź."
+  ],
+  "pet": [
+   "No dobra, może być.",
+   "Jeszcze. To rozkaz.",
+   "Hmm, nieźle ci idzie.",
+   "Mrr. Nie mów nikomu."
+  ],
+  "poke": [
+   "Ej! Oddam!",
+   "Policzek to nie klawisz!",
+   "Puf! Teraz ty!",
+   "Dziob, dziob!"
+  ],
+  "skirt": [
+   "Ej, zboczuchu!",
+   "Łapy precz!",
+   "Powiem Claude'owi!",
+   "Nie ma tak dobrze!"
+  ],
+  "commit": [
+   "Commit! Wieczna chwała.",
+   "Zapisane. Teraz nie ma odwrotu.",
+   "Commit poszedł, hehe.",
+   "Do historii!"
+  ],
+  "night": [
+   "Nocny marek, co?",
+   "Spać! Albo grać?",
+   "Kod o tej porze? Szalone.",
+   "Zaraz świt, wampirze."
+  ],
+  "milestone": [
+   "{n} zadań! Szaleństwo.",
+   "{n}! Kto cię zatrzyma?",
+   "Licznik {n}. Bierz dzień wolny!",
+   "{n}. Maszyna!"
+  ]
+ }
+}

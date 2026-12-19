@@ -1,0 +1,15 @@
+bin/
+obj/
+/data/
+*.user
+preview/frames/
+backups/
+godot/.godot/
+godot/model/dev/
+*.bak-*
+helper/bin/
+archiwum/
+helper/bin_new/
+hook/bin_new/
+.public/
+.public-release/

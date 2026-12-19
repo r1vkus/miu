@@ -1,0 +1,121 @@
+{
+ "opis": "Słodka: ciepła, wspierająca, zero docinków.",
+ "linie": {
+  "greet": [
+   "Hej! Miło cię widzieć w {p}.",
+   "Jestem! Robimy {p}?",
+   "O, {p}! Super, zaczynamy.",
+   "Cześć! Dasz radę, jestem obok.",
+   "Wracamy do {p}? Kibicuję!",
+   "Hejka! Dobrego kodowania."
+  ],
+  "done": [
+   "Gotowe ✓ {p}. Brawo!",
+   "Zrobione ✓ Jesteś super.",
+   "{p}: skończone ✓ Dumna jestem.",
+   "Udało się ✓ Odpocznij chwilę.",
+   "Gotowe ✓ Kolejny krok za nami.",
+   "✓ {p}. Pięknie idzie!"
+  ],
+  "success": [
+   "Testy zielone! Cudownie.",
+   "Działa! Wiedziałam, że się uda.",
+   "Zielono! Jestem z ciebie dumna.",
+   "Wszystko przeszło. Brawo!",
+   "Jej, działa!",
+   "Piękne testy."
+  ],
+  "error": [
+   "Nic nie szkodzi, poprawimy.",
+   "Spokojnie, to tylko błąd.",
+   "Hmm, coś nie tak. Damy radę.",
+   "Bez stresu, jestem tu.",
+   "Mały błąd, duży postęp.",
+   "Oddychamy i próbujemy dalej."
+  ],
+  "stress": [
+   "Hej, zrób przerwę na wodę.",
+   "Trochę trudniej, ale dacie radę.",
+   "Nie poddawaj się!",
+   "Powoli, krok po kroku."
+  ],
+  "panic": [
+   "Głęboki wdech. Ogarniemy to.",
+   "Wszystko będzie dobrze.",
+   "Może świeże spojrzenie pomoże?",
+   "Jestem obok, spokojnie."
+  ],
+  "waiting": [
+   "Hej, Claude cię potrzebuje.",
+   "Psst, twoja kolej!",
+   "Czekam na twoją decyzję.",
+   "Zerkniesz na chwilkę?",
+   "Mała prośba o zgodę!",
+   "Twój ruch, bez stresu."
+  ],
+  "nudge": [
+   "Dalej czekam, bez pośpiechu.",
+   "Halo? Jestem cierpliwa.",
+   "Gdy będzie chwila, zerknij.",
+   "Czekam z herbatką."
+  ],
+  "idle": [
+   "Pij wodę!",
+   "Wyprostuj się, proszę.",
+   "Jak się czujesz?",
+   "Dobrze ci idzie.",
+   "Pamiętaj o przerwie.",
+   "Jestem tu, gdyby co."
+  ],
+  "click": [
+   "Hej!",
+   "Hm? Coś potrzeba?",
+   "Hihi, cześć!",
+   "Jestem!",
+   "Tak?",
+   "Miło, że wpadasz."
+  ],
+  "click_pout": [
+   "Ojej, zawstydzasz mnie.",
+   "Hihi, przestań.",
+   "Aww.",
+   "No dobrze, dobrze."
+  ],
+  "pet": [
+   "Mmm, miło.",
+   "Jeszcze troszkę?",
+   "Hehe, dziękuję.",
+   "To przyjemne."
+  ],
+  "poke": [
+   "Hihi, łaskocze!",
+   "Ojej, policzek!",
+   "Puf! Hihi.",
+   "Aww, przestań."
+  ],
+  "skirt": [
+   "Ojej, nie tam!",
+   "Hej, to niegrzeczne!",
+   "Zawstydzasz mnie…",
+   "Ręce przy sobie, proszę."
+  ],
+  "commit": [
+   "Commit poszedł! Brawo.",
+   "Zapisane w historii, super.",
+   "Piękny commit.",
+   "Kolejny krok w repo!"
+  ],
+  "night": [
+   "Późno już. Może spać?",
+   "Sen też jest ważny.",
+   "Jutro też jest dzień.",
+   "Odpocznij, proszę."
+  ],
+  "milestone": [
+   "Już {n} zadań dziś! Wow.",
+   "{n} zadań. Niesamowite!",
+   "Licznik: {n}. Brawo!",
+   "{n}! Ale dzień!"
+  ]
+ }
+}
