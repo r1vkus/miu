@@ -1728,3 +1728,8 @@ func render_quick(out: String, with_sessions: bool) -> void:
 	var name := "quick_%s%s.png" % [eff_provider() if eff_provider() != "" else "auto", "_ses" if with_sessions else ""]
 	vp.get_texture().get_image().save_png(out.path_join(name))
 	print("quick ", name, " ", q.size)
+	for row in [["Dymki", "quiet"], ["Dźwięki", "sound"]]:            # self-test: each switch must flip on every click
+		for b in q.find_children("*", "Button", true, false):
+			if b.text != row[0]: continue
+			var v0 := bool(settings[row[1]]); b.pressed.emit(); var v1 := bool(settings[row[1]]); b.pressed.emit()
+			print("switch %s %s" % [row[0], "OK" if v1 != v0 and bool(settings[row[1]]) == v0 else "BROKEN"])

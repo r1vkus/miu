@@ -137,7 +137,7 @@ func _hint(b: Button, t: String, col := FAINT) -> Label:
 # row with an iOS-like switch on the right, bound to a setting (inv for "quiet": the row says "Dymki" = bubbles on)
 func _switch_row(t: String, ic: String, key: String, inv := false) -> void:
 	var getter := func() -> bool: return bool(app.settings.get(key, false)) != inv
-	var b := _item(t, ic, func(): app.apply_set(key, not getter.call()), true)
+	var b := _item(t, ic, func(): app.apply_set(key, getter.call() == inv), true)
 	var sw := Switch.new(); sw.accent = accent; sw.on = getter.call(); sw.k = 1.0 if sw.on else 0.0
 	sw.anchor_left = 1.0; sw.anchor_right = 1.0; sw.anchor_top = 0.5; sw.anchor_bottom = 0.5
 	sw.offset_left = -39.0; sw.offset_right = -9.0; sw.offset_top = -8.5; sw.offset_bottom = 8.5
