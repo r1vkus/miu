@@ -64,7 +64,7 @@ func _glasses() -> void:
 	# Eye joints sit well behind the corneas and nearer the centre than the pupils.
 	var gap := le.distance_to(re) * 1.87
 	var r := gap * 0.425
-	var center := (le + re) * 0.5 + Vector3(0, 0.002, 0.107)
+	var center := (le + re) * 0.5 + Vector3(0, 0.0, 0.095)
 	# glasses live in head-bone space
 	root.transform = head_g.affine_inverse() * Transform3D(Basis.IDENTITY, center)
 	var frame := toon(Color("26304e"), false)
@@ -73,7 +73,7 @@ func _glasses() -> void:
 		mesh(t, frame, root, Vector3(s * gap * 0.5, 0, 0), Vector3(90, 0, 0))
 		var lens := SphereMesh.new(); lens.radius = r * 0.92; lens.height = r * 1.84
 		var lm := ShaderMaterial.new(); lm.shader = TRANS
-		lm.set_shader_parameter("base_color", Color(1.0, 0.95, 0.9, 0.14))
+		lm.set_shader_parameter("base_color", Color(1.0, 0.95, 0.9, 0.08))
 		lm.set_shader_parameter("rim_strength", 0.0)
 		mesh(lens, lm, root, Vector3(s * gap * 0.5, 0, -0.001)).scale.z = 0.04
 		var arm := BoxMesh.new(); arm.size = Vector3(0.004, 0.004, 0.085)

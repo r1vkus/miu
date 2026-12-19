@@ -151,10 +151,15 @@ func notice_tick(dt: float) -> void:
 	if notice.is_empty():
 		while not notices.is_empty() and t - float(notices[0].queued) > 60.0: notices.pop_front()
 		if notices.is_empty(): return
-		if chat_peek_needed() and pres > 0.01 and hidden_fs == false and not docked_in_front(): return      # let her leave first
+		if chat_peek_needed():
+			# "w czacie" means in the chat: with another app in front she doesn't come out, she only rings once
+			# and tells you when you're back in the chat window (queued notices expire after 60 s)
+			var nx: Dictionary = notices[0]
+			if not nx.get("rang", false):
+				nx.rang = true; sound({"done": "done", "waiting": "call"}.get(nx.mode, "err"), true)
+			return
 		notice = notices.pop_front()
 		notice.said = false; notice.wait = 0.0
-		if chat_peek_needed(): helper_udp.put_packet("peek1".to_utf8_buffer()); peeking = true
 		return
 	if not notice.said:
 		notice.wait += dt
@@ -163,9 +168,10 @@ func notice_tick(dt: float) -> void:
 		notice.said = true
 		bubble.show_text(notice.text, 3); bubble.hold = 5.0
 		brain.set_transient({"done": "happy", "error": "error", "waiting": "waiting"}[notice.mode], 4.0)
-		if notice.mode == "done": fx.check(); fx.sparkles(7); rig.hop(0.045, 0.34); sound("done")
-		elif notice.mode == "waiting": fx.bang(); rig.hop(0.035, 0.3); sound("call")
-		else: fx.sweat(false); sound("err")
+		var quiet_snd: bool = notice.get("rang", false)        # already rang while you were in another app
+		if notice.mode == "done": fx.check(); fx.sparkles(7); rig.hop(0.045, 0.34); if not quiet_snd: sound("done")
+		elif notice.mode == "waiting": fx.bang(); rig.hop(0.035, 0.3); if not quiet_snd: sound("call")
+		else: fx.sweat(false); if not quiet_snd: sound("err")
 		return
 	if not (press or over_her): notice.left -= dt
 	if peeking and docked_in_front(): end_notice()                                # you came back to T3 yourself
@@ -837,8 +843,8 @@ func _to_wav(buf: PackedFloat32Array, rate: int) -> AudioStreamWAV:
 	var s := AudioStreamWAV.new(); s.format = AudioStreamWAV.FORMAT_16_BITS; s.mix_rate = rate; s.data = data
 	return s
 
-func sound(n: String) -> void:
-	if not settings.sound or render_mode or hidden_fs or brain.app_cat in GAMES: return       # works with bubbles off too
+func sound(n: String, offscreen := false) -> void:
+	if not settings.sound or render_mode or (hidden_fs and not offscreen) or brain.app_cat in GAMES: return       # works with bubbles off too
 	if not sounds.has(n):
 		if n != "pop" and not SOUND_SPEC.has(n): return
 		sounds[n] = _make_sound(n)
@@ -1336,7 +1342,7 @@ func dock_target() -> Vector2:
 		var sx := clampf(h.position.x + float(settings.dock_fx) * h.size.x, h.position.x + 50.0, h.end.x - 50.0)
 		p = Vector2(sx - sp.x, h.position.y - sp.y + 4.0)
 	else:
-		var dx := clampf(float(settings.dock_dx), -h.size.x + ws.x * 0.5, ws.x * 0.3)
+		var dx := clampf(float(settings.dock_dx), -h.size.x + ws.x * 0.5, ws.x * 0.12)
 		var dy := clampf(float(settings.dock_dy), -h.size.y + ws.y * 0.6, 12.0)
 		p = Vector2(h.end.x + dx - ws.x, h.end.y + dy - ws.y)
 	var sr := screen_rect_at(h.get_center())
@@ -1377,7 +1383,7 @@ func dock_store() -> void:
 		brain.on_landed_perch()
 	else:
 		settings.dock_m = "in"
-		settings.dock_dx = clampf(pos.x + ws.x - h.end.x, -h.size.x + ws.x * 0.5, ws.x * 0.3)
+		settings.dock_dx = clampf(pos.x + ws.x - h.end.x, -h.size.x + ws.x * 0.5, ws.x * 0.12)
 		settings.dock_dy = clampf(pos.y + ws.y - h.end.y, -h.size.y + ws.y * 0.6, 12.0)
 	save_settings()
 
@@ -1479,6 +1485,8 @@ func run_render(args: PackedStringArray) -> void:
 		await render_quick(out, args.has("--sessions")); return
 	var sc := args.find("--scale")
 	if sc >= 0: screen.size = Vector2i(Vector2(BASE) * float(args[sc + 1]))
+	var yaw := args.find("--yaw")                             # turn her for side views (props/glasses checks)
+	if yaw >= 0: rig.model.rotate_y(deg_to_rad(float(args[yaw + 1])))
 	var zoom := args.find("--zoom")
 	if zoom >= 0:
 		cam.fov = 19.0 / float(args[zoom + 1])
