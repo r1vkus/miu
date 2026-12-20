@@ -1,4 +1,4 @@
-# Decides what Iskra feels/does: hook events, time of day, clicks, petting, idle micro-actions.
+# Decides what Iskra feels/does: time of day, the app you use, clicks, petting, focus, reminders, idle micro-actions.
 class_name Brain
 extends RefCounted
 
@@ -41,12 +41,9 @@ var sac := Vector2.ZERO
 var tasks_today := 0
 var tasks_date := ""
 var last_greet := ""
-var last_event_name := ""
 var fx_timer := 0.0
 var reloads := 0
 var last_done := -1e9
-# Claude sessions: sid -> {p: project, st: work|wait|done|err, turn: turn start, took: secs, last: last event}
-var sessions := {}
 var model := ""
 # focus mode (pomodoro): she guards it, grumbles at YouTube / LoL / Discord
 var focus_until := 0.0
@@ -54,7 +51,7 @@ var focus_len := 0.0
 var focus_distract := 0.0
 var last_focus_nag := -1e9
 var focus_done_today := 0
-# day statistics (persisted in settings3d.json): tasks, Claude work time, errors, commits, green tests, focus blocks
+# day statistics (persisted in settings3d.json): focus blocks and the rest of the day counters
 var stats := {}
 var stats_prev := {}
 # foreground app awareness (category only, from iskra-helper)
@@ -80,7 +77,6 @@ func morning() -> bool: return _hour() >= 5 and _hour() < 11
 static func working(e: String) -> bool: return e in ["think", "code", "read", "testwait"]
 
 func say(cat: String, prio := 1, chance := 1.0, n := 0) -> void:
-	if mute: return
 	if chance < 1.0 and rng.randf() > chance: return
 	app.say(cat, prio, n, project)
 
@@ -106,116 +102,7 @@ func on_start() -> void:
 	else:
 		set_transient("greet", 2.4); var h := holiday(); say(h if h != "" else "hello", 2)
 
-# a Claude run inside T3 that isn't the chat in front of you: only count it, she reacts to the open chat
-func on_hook_quiet(e: Dictionary) -> void:
-	var ev: String = e.get("e", "")
-	last_event_name = ev
-	track(ev, String(e.get("s", "?")), String(e.get("p", "")), String(e.get("n", "")))
-	if e.has("sim"): return
-	match ev:
-		"Stop": bump_tasks()
-		"PostToolUse": if e.get("k", "") in ["test", "commit"]: stat(String(e.k) + "s")
-		"PostToolUseFailure", "StopFailure": stat("errors")
-
-var mute := false        # on_hook without words and alerts (the T3 data announces those)
-func on_hook(e: Dictionary) -> void:
-	var ev: String = e.get("e", "")
-	var tool: String = e.get("t", "")
-	var kind: String = e.get("k", "")
-	last_event_name = ev + ("" if tool == "" else ":" + tool)
-	var p: String = e.get("p", "")
-	if p.strip_edges() != "": project = p
-	var sid: String = e.get("s", "?")
-	if sid == "": sid = "?"
-	track(ev, sid, p, String(e.get("n", "")))
-	var m: String = e.get("m", "")
-	if m != "" and m != model:
-		model = m; app.set_accent(m)
-	var was_asleep := cur == "sleep" or cur == "bored"
-	last_event = now; last_activity = now
-	micro = ""
-	if was_asleep and ev != "SessionEnd":
-		set_transient("wake", 1.4); say("wake", 2, 0.85); app.fx.bang(); app.rig.hop(0.03, 0.3)
-	match ev:
-		"SessionStart":
-			waiting.erase(sid)
-			if not was_asleep:
-				if morning() and last_greet != _today():
-					last_greet = _today(); say("greet_morning", 2); app.save_settings()
-				elif night(): say("greet_night", 2)
-				else:
-					var h := holiday(); say(h if h != "" else "greet", 2, 0.85)
-				set_transient("greet", 2.4)
-		"UserPromptSubmit":
-			waiting.erase(sid)
-			set_base("think", "think", 0.55)
-		"PreToolUse":
-			waiting.erase(sid)
-			on_tool(tool, kind, sid)
-		"PostToolUse":
-			waiting.erase(sid)
-			err_streak = 0
-			if kind == "test":
-				stat("tests")
-				set_transient("happy", 2.8); say("success", 2); app.fx.sparkles(10); app.rig.hop(0.05, 0.36); app.sound("yay")
-			elif kind == "commit":
-				stat("commits")
-				set_transient("commit", 3.2); say("commit", 2); app.fx.confetti(28); app.fx.sparkles(6); app.rig.hop(0.06, 0.4); app.sound("yay")
-		"PostToolUseFailure", "StopFailure":
-			waiting.erase(sid)
-			err_streak += 1
-			if not e.has("sim"): stat("errors")
-			var ss: Dictionary = sessions.get(sid, {})
-			if int(ss.get("errs", 0)) == 5:
-				say("loop", 3); app.alert(false)     # same turn keeps failing: maybe Claude is going in circles
-			if err_streak >= 5:
-				set_transient("panic", 3.8); say("panic", 2); app.fx.sweat(true); app.fx.stress(3.6)
-			elif err_streak >= 3:
-				set_transient("stress", 3.6); say("stress", 2); app.fx.sweat(true); app.fx.stress(3.4)
-			else:
-				set_transient("error", 3.0); say("error", 2, 0.9); app.fx.sweat(false)
-			app.sound("err")
-		"PermissionRequest", "Notification":
-			var nt: String = e.get("n", "")
-			if ev == "Notification" and (nt == "idle_prompt" or nt == "auth_success"): return
-			var already := waiting.size() > 0
-			waiting[sid] = now
-			if not already:
-				var wp := String(sessions.get(sid, {}).get("p", project))
-				if not info("%s czeka na ciebie%s" % [wp if wp != "" else "Claude", (" · zgoda: " + tool) if ev == "PermissionRequest" and tool != "" else ""], 3):
-					say("waiting", 3)
-				app.fx.bang(); last_nudge = now; nudges = 0; app.rig.hop(0.035, 0.3)
-				app.alert(true)
-		"Stop":
-			waiting.erase(sid)
-			err_streak = 0
-			base_emo = "idle"
-			if not e.has("sim"): bump_tasks()     # simulator events don't count as real tasks
-			set_transient("done", 3.4)
-			var n := tasks_today
-			var ds: Dictionary = sessions.get(sid, {})
-			var still := 0
-			for o in sessions.values(): if o.st in ["work", "wait"]: still += 1
-			if n in [5, 10, 15, 20, 30, 50, 75, 100]: say("milestone", 2, 1.0, n)
-			elif not info("%s gotowe ✓%s%s" % [String(ds.get("p", project)), (" w " + _mmss(float(ds.get("took", 0.0)))) if float(ds.get("took", 0.0)) >= 10.0 else "", (" · jeszcze %d w toku" % still) if still > 0 else ""], 2):
-				say("done", 2)
-			app.fx.check(); app.fx.sparkles(7); app.rig.hop(0.04, 0.32)
-			app.sound("done")
-			last_done = now
-			app.alert(false)
-		"SubagentStart":
-			say("subagent_start", 1, 0.35)
-		"SubagentStop":
-			if transient == "" or now > transient_until: set_transient("subagent", 1.4)
-			say("subagent", 1, 0.4)
-		"PreCompact":
-			set_base("read", "compact", 1.0)
-		"SessionEnd":
-			waiting.erase(sid)
-			base_emo = "idle"
-			set_transient("greet", 2.0); say("bye", 1, 0.8)
-
-# user switched apps: wake up, look at it, sometimes comment (never while Claude needs attention)
+# user switched apps: wake up, look at it, sometimes comment 
 func on_app(cat: String) -> void:
 	if cat == "" or cat == app_cat: return
 	var prev := app_cat
@@ -247,84 +134,18 @@ func app_tick() -> void:
 		last_yt_nudge = now; yt_nudges += 1; say("youtube_long", 2); set_transient("pout", 2.4); app.fx.anger()
 	if app_cat != "youtube" and dwell > 600.0: yt_nudges = 0
 
-func track(ev: String, sid: String, p: String, nt: String) -> void:
-	if ev == "SessionEnd": sessions.erase(sid); return
-	var s: Dictionary = sessions.get(sid, {"p": p, "st": "idle", "turn": now, "took": 0.0, "last": now})
-	if p != "": s.p = p
-	s.last = now
-	match ev:
-		"UserPromptSubmit": s.st = "work"; s.turn = now; s.errs = 0
-		"PreToolUse", "PostToolUse", "SubagentStart", "SubagentStop", "PreCompact":
-			if s.st != "work":
-				if s.st != "wait": s.turn = now        # after a permission prompt the same turn continues
-				s.st = "work"
-		"PostToolUseFailure": s.st = "work"; s.errs = int(s.get("errs", 0)) + 1
-		"PermissionRequest": s.st = "wait"
-		"Notification":
-			if nt != "idle_prompt" and nt != "auth_success": s.st = "wait"
-		"Stop":
-			s.st = "done"; s.took = now - float(s.turn)
-			if not sid.begins_with("sim"): stat("secs", minf(float(s.took), 3600.0))
-		"StopFailure": s.st = "err"; s.took = now - float(s.turn)
-	sessions[sid] = s
-
-# factual bubble (what happened, where, how long) instead of a random line; personality lines stay for the
-# chatty level (gadatliwość 3) every other time. Returns false when the caller should fall back to say().
-var info_flip := false
-func info(text: String, prio: int) -> bool:
-	if mute: return true
-	if app.settings.quiet: return true
-	if int(app.settings.gadatliwosc) >= 3:
-		info_flip = not info_flip
-		if info_flip: return false
-	if app.bubble.busy() and app.bubble.prio > prio: return true
-	app.bubble.show_text(text.left(70), prio)
-	app.sound("call" if prio >= 3 else "pop")
-	return true
-
-# the most relevant session for the badge: waiting > error > working (longest) > freshly done
+# what the badge shows: a running focus block, or a reminder due within 10 minutes
 func badge_state() -> Array:
-	for k in sessions.keys():
-		var s: Dictionary = sessions[k]
-		if now - float(s.last) > (900.0 if s.st == "work" else 600.0): sessions.erase(k)
-	var best := {}; var rank := -1
-	var active := 0
-	for s in sessions.values():
-		var r := -1
-		match s.st:
-			"wait": r = 4
-			"err": r = 3 if now - float(s.last) < 120.0 else -1
-			"work": r = 2
-			"done": r = 1 if now - float(s.last) < 90.0 else -1
-		if s.st in ["wait", "work"]: active += 1
-		if r > rank or (r == rank and r == 2 and float(s.turn) < float(best.turn)): rank = r; best = s
-	if rank < 0:
-		if focus_until > now: return ["focus", "skupienie", _mmss(focus_until - now), 0]
-		var nr := next_reminder()
-		if not nr.is_empty() and float(nr.at) - _unix() < 600.0: return ["focus", String(nr.text), _mmss(float(nr.at) - _unix()), 0]
-		return ["", "", "", 0]
-	var more: int = maxi(0, active - (1 if best.st in ["wait", "work"] else 0))
-	match best.st:
-		"wait": return ["wait", best.p, "czeka", more]
-		"err": return ["err", best.p, "błąd", more]
-		"work":
-			if int(best.get("errs", 0)) >= 5: return ["err", best.p, "błędy x%d" % int(best.errs), more]
-			return ["work", best.p, _mmss(now - float(best.turn)), more]
-		_: return ["done", best.p, _mmss(float(best.took)), more]
+	if focus_until > now: return ["focus", "skupienie", _mmss(focus_until - now), 0]
+	var nr := next_reminder()
+	if not nr.is_empty() and float(nr.at) - _unix() < 600.0: return ["focus", String(nr.text), _mmss(float(nr.at) - _unix()), 0]
+	return ["", "", "", 0]
 
 static func _mmss(x: float) -> String:
 	var n := int(maxf(x, 0.0))
 	return "%d:%02d" % [n / 60, n % 60] if n < 3600 else "%dh%02d" % [n / 3600, (n % 3600) / 60]
 
-func session_lines() -> Array:
-	var out := []
-	for s in sessions.values():
-		var st: String = {"wait": "czeka na ciebie", "work": "pracuje " + _mmss(now - float(s.turn)), "done": "gotowe (" + _mmss(float(s.took)) + ")",
-			"err": "błąd", "idle": "bezczynna"}.get(s.st, s.st)
-		out.append("%s %s - %s" % [{"wait": "!", "work": "•", "done": "✓", "err": "×"}.get(s.st, "·"), s.p if s.p != "" else "?", st])
-	return out
-
-# ---- reminders ("przypomnij mi za 20 min ...", from the panel, tray menu or Claude via tools/iskra.js)
+# ---- reminders ("przypomnij mi za 20 min ...", from the panel, tray menu or tools/iskra.js)
 # stored as unix time in settings, so they survive a restart; shown even with bubbles off (you asked for them)
 static func _unix() -> float: return Time.get_unix_time_from_system()
 
@@ -332,12 +153,13 @@ func reminders() -> Array:
 	if typeof(app.settings.get("reminders")) != TYPE_ARRAY: app.settings.reminders = []
 	return app.settings.reminders
 
-func add_reminder(mins: float, text: String) -> void:
+func add_reminder(mins: float, text: String, silent := false) -> void:
 	text = text.strip_edges().left(60)
 	if text == "": text = "Minęło %d min." % int(mins)
 	reminders().append({"at": _unix() + mins * 60.0, "text": text})
 	reminders().sort_custom(func(a, b): return float(a.at) < float(b.at))
 	app.save_settings()
+	if silent: return                    # she already said it in the chat
 	set_transient("greet", 1.4); app.fx.sparkles(4)
 	app.bubble.show_text("Dobra, za %s: %s" % [_dur(mins * 60.0), text], 2)
 
@@ -355,9 +177,10 @@ func reminder_tick() -> void:
 	stat("reminders")
 
 # ---- focus mode
-func start_focus(mins: float) -> void:
+func start_focus(mins: float, silent := false) -> void:
 	focus_len = mins * 60.0; focus_until = now + focus_len; focus_distract = 0.0
-	last_activity = now; set_transient("greet", 1.6); app.fx.sparkles(6); say("focus_start", 2)
+	last_activity = now
+	if not silent: set_transient("greet", 1.6); app.fx.sparkles(6); say("focus_start", 2)
 
 func stop_focus() -> void:
 	if focus_until <= now: return
@@ -375,30 +198,6 @@ func focus_tick(dt: float) -> void:
 			last_focus_nag = now; set_transient("pout", 2.6); app.fx.anger(); app.rig.hop(0.03, 0.3)
 			say("focus_distract", 3); app.alert(false)
 	else: focus_distract = maxf(0.0, focus_distract - dt * 2.0)
-
-func on_tool(t: String, kind: String, sid: String) -> void:
-	var emo := "think"; var cat := "think"
-	match t:
-		"Read", "Grep", "Glob", "LS", "NotebookRead", "ToolSearch", "ListMcpResourcesTool", "ReadMcpResourceTool":
-			emo = "read"; cat = "read"
-		"WebFetch", "WebSearch":
-			emo = "read"; cat = "web"
-		"Edit", "Write", "MultiEdit", "NotebookEdit":
-			emo = "code"; cat = "code"
-		"Bash", "PowerShell", "BashOutput", "Monitor":
-			if kind == "test": emo = "testwait"; cat = "testwait"
-			else: emo = "code"; cat = "cmd"
-		"Task", "Agent":
-			emo = "think"; cat = "subagent_start"
-		"AskUserQuestion", "ExitPlanMode":
-			var first := waiting.is_empty()
-			waiting[sid] = now
-			say("waiting", 3); app.fx.bang(); last_nudge = now; nudges = 0
-			if first: app.alert(true)
-			return
-		_:
-			if t.begins_with("mcp__"): emo = "code"; cat = "code"
-	set_base(emo, cat, 0.6)
 
 func set_base(emo: String, cat: String, chance: float) -> void:
 	var changed := base_emo != emo
@@ -426,7 +225,6 @@ static func _dur(x: float) -> String:
 func summary(st: Dictionary, label: String) -> String:
 	if st.is_empty() or float(st.get("tasks", 0)) + float(st.get("focus", 0)) == 0.0: return label + " jeszcze nic nie zrobiliśmy."
 	var parts := ["%d zad." % int(st.tasks)]
-	if float(st.secs) >= 60.0: parts.append("Claude " + _dur(float(st.secs)))
 	if float(st.commits) > 0: parts.append("%d commit." % int(st.commits))
 	if float(st.tests) > 0: parts.append("%d testów OK" % int(st.tests))
 	if float(st.focus) > 0: parts.append("%d skupień" % int(st.focus))
@@ -446,11 +244,6 @@ func on_click(zone := "") -> void:
 	last_click_react = now
 	if cur == "sleep" or cur == "bored":
 		set_transient("wake", 1.5); say("wake", 2); app.fx.bang(); app.rig.hop(0.03, 0.3); return
-	# Claude needs you (or just finished): a click on her takes you straight to the Claude window
-	if waiting.size() > 0 or now - last_done < 25.0:
-		last_done = -1e9
-		app.focus_claude(); set_transient("greet", 1.4); app.rig.hop(0.03, 0.28); say("focus", 2, 0.9)
-		return
 	if clicks.size() >= 5:
 		click_block_until = now + 6.0; clicks.clear()
 		set_transient("pout", 2.6); say("click_spam", 2); app.fx.anger()
@@ -462,19 +255,25 @@ func on_click(zone := "") -> void:
 			set_transient("giggle", 1.6); app.curls.aho_v += Vector2(4.0, -9.0); app.fx.sparkles(3); say("ahoge", 2, 0.85); return
 		"skirt":
 			set_transient("pout", 2.4); app.fx.blush(2.4); app.fx.anger(); app.rig.hop(0.03, 0.26); say("skirt", 2, 0.95); return
-	var kinds := ["blush", "surprise", "giggle", "huh", "pout", "pout", "greet"]
-	var k := ""
-	for i in 10:
-		k = kinds[rng.randi() % kinds.size()]
-		if k != last_click_kind: break
-	last_click_kind = k
-	match k:
-		"blush": set_transient("blush", 2.0); app.fx.blush(2.2); say("click_pout", 1, 0.8)
-		"surprise": set_transient("surprise", 1.3); app.fx.bang(); app.rig.hop(0.035, 0.3); say("click", 1, 0.75)
-		"giggle": set_transient("giggle", 1.6); app.fx.heart(1); say("click", 1, 0.6)
-		"huh": set_transient("huh", 1.6); app.fx.question(); say("click", 1, 0.7)
-		"pout": set_transient("pout", 2.2); app.fx.blush(2.2); app.fx.anger(); say("click_pout", 1, 0.95)
-		"greet": set_transient("greet", 1.6); say("click", 1, 0.7)
+	app.open_chat()                      # anywhere else: she starts a conversation instead of a random line
+
+# how she looks / what she does while talking (chat.gd)
+func mood(m: String) -> void:
+	last_activity = now
+	match m:
+		"cocoa", "stretch", "hum", "bubble": micro = m; micro_until = now + 5.0; transient = ""
+		"sleepy", "yawn": set_transient("yawn", 2.4)
+		"think": set_transient("think", 6.0)
+		"blush": set_transient("blush", 2.6); app.fx.blush(2.8)
+		"pout": set_transient("pout", 2.6); app.fx.anger()
+		"happy": set_transient("happy", 2.4); app.fx.sparkles(5)
+		"giggle": set_transient("giggle", 2.0); app.fx.heart(1)
+		"sad": set_transient("sad", 4.0)
+		"uwu": set_transient("uwu", 3.2); app.fx.blush(3.2); app.fx.heart(2)
+		"lap": set_transient("blush", 3.0); app.fx.blush(3.0)
+		"surprise": set_transient("surprise", 1.6); app.fx.bang(); app.rig.hop(0.03, 0.3)
+		"huh": set_transient("huh", 2.0); app.fx.question()
+		_: set_transient("greet", 1.8)
 
 # cursor hovering over the head: detect petting (back-and-forth strokes)
 func on_hover(p: Vector2, over_head: bool) -> void:
@@ -536,7 +335,6 @@ func on_reload() -> void:
 
 func update(dt: float, activity := "") -> String:
 	now += dt
-	if app.duet.in_chat(): waiting.clear(); base_emo = "idle" if activity == "" else base_emo      # only the open chat counts
 	for s in waiting.keys():
 		if now - waiting[s] > 900.0: waiting.erase(s)
 	var is_waiting := waiting.size() > 0

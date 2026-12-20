@@ -1,4 +1,4 @@
-# Iskra – desktop companion. Window, hook events (UDP), input, tray menu, settings, render/preview mode.
+# Iskra – desktop companion. Window, control messages (UDP), input, tray menu, settings, render/preview mode.
 extends Node
 
 const PORT := 47391
@@ -10,7 +10,7 @@ var ROOT := ""          # towarzyszka/ folder
 var DATA := ""
 var settings := {"x": -1, "y": -1, "scale": 1.0, "quiet": true, "sound": false, "hidden": false,
 	"tasks_today": 0, "tasks_date": "", "last_greet": "", "model": "",
-	"duet": true, "gdzie": "czat", "znika": false, "powiadomienia": true, "apps": true, "okna": true, "rzut": true, "przypomnienia": true, "miga": true, "przybiega": false, "plakietka": true, "wlosy": "auto", "provider": "claude", "prov_lock": "", "theme_v": 0, "gadatliwosc": 2, "osobowosc": "iskra", "styl_claude": false, "kontur": true, "reminders": [], "uszka": false, "choker": true, "loki": false, "pletwy": false, "opaska": false, "fartuszek": false, "ogon": false, "eko": false, "koszulka": "krem", "spodniczka": "grafit", "nogi": "czarne", "sluchawki": false, "kokarda": false, "okulary": false, "rekawy": true, "stroj": "auto", "dock_m": "in", "dock_fx": 0.8, "dock_dx": -6.0, "dock_dy": 4.0, "stats": {}, "stats_prev": {}}
+	"apps": true, "okna": true, "rzut": true, "przypomnienia": true, "wlosy": "auto", "provider": "claude", "prov_lock": "", "theme_v": 0, "gadatliwosc": 2, "osobowosc": "iskra", "kontur": true, "reminders": [], "uszka": false, "choker": true, "loki": false, "pletwy": false, "opaska": false, "fartuszek": false, "ogon": false, "eko": false, "koszulka": "krem", "spodniczka": "grafit", "nogi": "czarne", "sluchawki": false, "kokarda": false, "okulary": false, "rekawy": true, "stroj": "auto", "stats": {}, "stats_prev": {}}
 
 var screen: SubViewport
 var view: TextureRect
@@ -40,11 +40,13 @@ var sounds := {}
 
 var render_mode := false
 var hidden_fs := false
+var game_on := false          # Roblox or a LoL match is running: hide and stop rendering (20.12, GPU)
+var game_check := 2.0
+var game_thread: Thread
 var fg_center := Vector2.ZERO      # screen centre of the foreground app window (from helper)
 var emo := ""
 var emo_def := {}
 var glow := 0.0
-var events_received := 0
 var frames := 0
 var frame_ms := 0.0
 var status_t := 0.0
@@ -63,18 +65,12 @@ var shake_flips: Array[float] = []
 var shake_sign := 0
 # windows: sitting on a window's top edge, riding it, being thrown (see "windows" section)
 var fgwin := {}
-var dockwin := {}           # host app window she is stuck to (T3 Code / Claude / VS Code...), from the helper
-var dock_prev := Rect2()
-var dock_seat := false
-var dock_ping := 0.0
+var dock_ping := 0.0                      # resend "dock0" to the helper now and then
 var perch := ""             # "" | "jump" | "sit" | "fly"
 var perch_h := 0
 var perch_fx := 0.6
 var jump_from := Vector2.ZERO
 var jump_home := false
-var visit := false          # ran over to the monitor you're on because Claude needs you
-var visit_to := Vector2.ZERO
-var visit_t := 0.0
 var jump_t := 0.0
 var fly_v := Vector2.ZERO
 var perch_lost := 0.0
@@ -87,77 +83,21 @@ var lines_check := 0.0
 var demo_i := -1
 var demo_t := 0.0
 
-const Duet := preload("res://scripts/duet.gd")
-var duet = Duet.new(self)
-var secondary := false
-# Two ways to run her. App (desktop shortcut): the full thing. Plugin (started by the Claude Code plugin's hook, "-- --plugin"):
-# only ever inside the Claude window, at most 30 fps, quits by itself when there's nothing to do; the next prompt starts her again.
-var plugin := false
-var idle_for := 0.0
-var idle_mark := -1
-var homeless := 0.0
-var paired_theme := false
-var live_provider := ""
-var live_activity := {}
-var live_key := ""
-
-func set_activity(key: String, data: Dictionary) -> void:
-	var changed: bool = key != live_key or data.get("mode") != live_activity.get("mode")
-	live_key = key; live_activity = data
-	if not changed: return
-	if data.is_empty():
-		if bubble.prio == 3: bubble.active = false
-		return
-	if data.mode == "waiting": fx.bang(); rig.hop(0.028, 0.26)
-	elif data.mode == "done": fx.check(); fx.sparkles(5); rig.hop(0.04, 0.32)
-	elif bubble.prio == 3: bubble.active = false
-
 func current_badge() -> Array:
-	if not notice.is_empty() and not docked_in_front(): return ["", "", "", 0]
-	if live_activity.is_empty(): return ["", "", "", 0] if duet.in_chat() else brain.badge_state()
-	return duet.badge(live_key, live_activity)
+	if not notice.is_empty(): return ["", "", "", 0]
+	return brain.badge_state()
 
-# ---------------------------------------------------------------- an agent finished / failed / needs you (from T3)
+# ---------------------------------------------------------------- reminders / focus notices
 var notice := {}            # the one being shown: {text, mode, provider, left}
 var notices := []
 
-func on_agent_event(e: Dictionary) -> void:
-	var provider := String(e.get("provider", ""))
-	if not ACCENT.has(provider): provider = "inny"
-	var mode := String(e.mode)
-	var here: bool = bool(e.get("open", false)) and docked_in_front()
-	if here:                                                   # you are looking at this very chat: she celebrates, no need for words
-		if mode == "done": brain.set_transient("done", 3.6); fx.check(); fx.sparkles(7); rig.hop(0.04, 0.32); sound("done")
-		elif mode == "error": brain.set_transient("error", 3.4); fx.sweat(false); sound("err")
-		done_at = t
-		return
-	if mode != "waiting" and float(e.get("seconds", 0)) < 8.0: return        # blink-and-done runs aren't news
-	alert(false)
-	if not settings.powiadomienia or settings.hidden or brain.app_cat in GAMES: return
-	if plugin and not docked_in_front():                                      # plugin: never outside the Claude window (its taskbar button still flashes)
-		sound({"done": "done", "error": "err", "waiting": "call"}[mode]); return   # ...but you hear it
-	var pr := String(e.get("project", "")).left(22)
-	if pr == "": pr = Duet.LABEL.get(provider, "Agent")
-	var text: String = {"done": "%s: gotowe ✓ po %s" % [pr, Brain._mmss(float(e.get("seconds", 0)))], "error": "%s: przerwane, zajrzyj" % pr, "waiting": "%s: czeka na ciebie" % pr}[mode]
-	notices.append({"text": text, "mode": mode, "provider": provider, "left": 6.5, "queued": t})
-	if notices.size() > 4: notices.pop_front()
-
 func add_notice(text: String, mode: String, sec: float) -> void:
 	notices.append({"text": text, "mode": mode, "provider": eff_provider(), "left": sec, "queued": t, "own": true})
-
-func docked_in_front() -> bool: return docked() and int(dockwin.get("v", 0)) == 1
 
 func notice_tick(dt: float) -> void:
 	if notice.is_empty():
 		while not notices.is_empty() and t - float(notices[0].queued) > 60.0: notices.pop_front()
 		if notices.is_empty(): return
-		if chat_peek_needed():
-			# "w czacie" means in the chat: with another app in front she doesn't come out, she only rings once
-			# and tells you when you're back in the chat window (queued notices expire after 60 s)
-			var nx: Dictionary = notices[0]
-			if not nx.get("rang", false):
-				nx.rang = true; sound({"done": "done", "waiting": "call"}.get(nx.mode, "err"), true)
-			return
 		notice = notices.pop_front()
 		notice.said = false; notice.wait = 0.0
 		return
@@ -174,21 +114,16 @@ func notice_tick(dt: float) -> void:
 		else: fx.sweat(false); if not quiet_snd: sound("err")
 		return
 	if not (press or over_her): notice.left -= dt
-	if peeking and docked_in_front(): end_notice()                                # you came back to T3 yourself
-	elif notice.left <= 0.0: end_notice()
+	if notice.left <= 0.0: end_notice()
 
 func end_notice() -> void:
 	notice = {}
-
-# in "czat" mode she lives inside the app window; with something else in front she has to peek out at the corner of the screen
-func chat_peek_needed() -> bool: return not plugin and duet.chat_mode() and docked() and not docked_in_front()
 
 # ---------------------------------------------------------------- presence: she comes when there's work and leaves when it's done
 const GAMES := ["lol", "pz", "roblox"]
 var pres := 0.0
 var done_at := -100.0
 var summon_until := 12.0     # seconds on the app clock; a short hello after the start
-var peeking := false
 var over_her := false
 var hit_sent := false
 var hit_ping := 0.0
@@ -196,15 +131,7 @@ var hit_ping := 0.0
 func summon(sec := 30.0) -> void: summon_until = maxf(summon_until, t + sec)
 
 func wanted() -> bool:
-	if plugin and not docked_in_front(): return false        # plugin: the Claude window or nowhere
-	if press or dragging or (quick and is_instance_valid(quick)): return true
-	if peeking: return not notice.is_empty()
-	if not notice.is_empty() or t < summon_until or not settings.znika: return true
-	if not live_activity.is_empty(): done_at = t; return true
-	if over_her: summon(4.0); return true
-	if brain.focus_until > brain.now or bubble.active or perch in ["jump", "fly"]: return true
-	if not duet.in_chat() and (brain.waiting.size() > 0 or Brain.working(brain.base_emo)): done_at = t; return true
-	return t - done_at < 8.0
+	return true                                              # an app: she is always there (hide her from the tray)
 
 func pres_y() -> float: return (1.0 - pres) * (1.0 - pres) * 46.0 * float(settings.scale)
 
@@ -220,22 +147,18 @@ func presence_tick(dt: float) -> void:
 	elif before > 0.3 and pres <= 0.3 and not on:
 		pres_on = false
 		if not hidden_fs and not settings.hidden: fx.poof()
-	if plugin and not docked_in_front(): pres = 0.0
-	if pres == 0.0 and peeking and not on:
-		peeking = false; helper_udp.put_packet("peek0".to_utf8_buffer()); bubble.active = false; bubble.alpha = 0.0
 	view.modulate.a = pres * pres * (3.0 - 2.0 * pres)
-	if not duet.paired:
-		view.position = Vector2(0, pres_y())
-		var k := pres
-		var sc := 1.0
-		if pres < 1.0:
-			if pres_on:      # ease-out-back: overshoots to ~1.06 and settles
-				var c := 1.9; var u := k - 1.0
-				sc = lerpf(0.72, 1.0, 1.0 + (c + 1.0) * u * u * u + c * u * u)
-			else:
-				sc = lerpf(0.78, 1.0, k)
-		view.pivot_offset = Vector2(view.size.x * 0.5, view.size.y * 0.92)
-		view.scale = Vector2.ONE * sc
+	view.position = Vector2(0, pres_y())
+	var k := pres
+	var sc := 1.0
+	if pres < 1.0:
+		if pres_on:      # ease-out-back: overshoots to ~1.06 and settles
+			var c := 1.9; var u := k - 1.0
+			sc = lerpf(0.72, 1.0, 1.0 + (c + 1.0) * u * u * u + c * u * u)
+		else:
+			sc = lerpf(0.78, 1.0, k)
+	view.pivot_offset = Vector2(view.size.x * 0.5, view.size.y * 0.92)
+	view.scale = Vector2.ONE * sc
 
 func gone() -> bool: return pres <= 0.0
 
@@ -244,8 +167,7 @@ func hit_tick(dt: float, mp: Vector2) -> void:
 	over_her = false
 	if pres > 0.5 and not hidden_fs and not settings.hidden:
 		var k := float(settings.scale)
-		for actor in ([self, duet.partner] if duet.paired else [self]):
-			if actor.on_body((mp - Vector2(get_window().position) - actor.view.position) / (k * actor.view.scale.x)): over_her = true
+		if on_body((mp - Vector2(get_window().position) - view.position) / (k * view.scale.x)): over_her = true
 	var want: bool = over_her or press
 	hit_ping -= dt
 	if want != hit_sent or (want and hit_ping <= 0.0):
@@ -263,13 +185,7 @@ func on_body(p: Vector2) -> bool:
 		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, seg[0], seg[1])) < seg[2]: return true
 	return false
 
-func _exit_tree() -> void:
-	if not secondary: duet.stop()
-
 func _ready() -> void:
-	if secondary:
-		set_process(false); set_process_input(false)
-		return
 	rng.randomize()
 	ROOT = OS.get_executable_path().get_base_dir().get_base_dir() if OS.has_feature("template") else ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir()   # exported: towarzyszka/bin/miu.exe
 	DATA = ROOT.path_join("data")
@@ -281,18 +197,10 @@ func _ready() -> void:
 		q.put_packet('{"e":"_quit"}'.to_utf8_buffer()); get_tree().quit(); return
 	if not render_mode:
 		if udp.bind(PORT, "127.0.0.1") != OK:
-			# the shortcut was clicked while she already runs: call her (and turn the plugin version into the full app)
-			if not args.has("--plugin"):
-				var call_her := PacketPeerUDP.new(); call_her.set_dest_address("127.0.0.1", PORT)
-				call_her.put_packet('{"e":"_set","k":"app","v":1}'.to_utf8_buffer())
+			# the shortcut was clicked while she already runs: call her
+			var call_her := PacketPeerUDP.new(); call_her.set_dest_address("127.0.0.1", PORT)
+			call_her.put_packet('{"e":"_set","k":"app","v":1}'.to_utf8_buffer())
 			print("Iskra already running"); get_tree().quit(); return
-	plugin = args.has("--plugin")
-	if not render_mode:                                       # tells the plugin's hook (in Claude's plugin cache) where the app lives
-		var la := OS.get_environment("LOCALAPPDATA").replace("\\", "/").path_join("Miu")
-		DirAccess.make_dir_recursive_absolute(la)
-		var rf := FileAccess.open(la.path_join("root.txt"), FileAccess.WRITE)
-		if rf: rf.store_string(ROOT.replace("/", "\\"))
-	if not plugin and not render_mode: DirAccess.remove_absolute(DATA.path_join("pauza"))
 	helper_udp.set_dest_address("127.0.0.1", HELPER_PORT if not render_mode else 9)
 	load_settings()
 	load_lines()
@@ -306,7 +214,6 @@ func _ready() -> void:
 	setup_tray()
 	setup_sounds()
 	start_helper()
-	duet.monitor()
 	brain.on_start()
 
 # ---------------------------------------------------------------- setup
@@ -319,7 +226,7 @@ func build_scene() -> void:
 	screen = SubViewport.new()
 	screen.transparent_bg = true
 	screen.own_world_3d = true
-	screen.msaa_3d = Viewport.MSAA_4X
+	screen.msaa_3d = Viewport.MSAA_DISABLED       # 20.12: the 2x supersampling (SS) already smooths edges; MSAA 4x on top cost GPU for nothing visible
 	screen.size = Vector2i(Vector2(BASE) * float(settings.scale) * SS)
 	screen.size_2d_override = BASE
 	screen.size_2d_override_stretch = true
@@ -406,13 +313,12 @@ func setup_window() -> void:
 	w.title = "Iskra"
 	if FileAccess.file_exists(ROOT.path_join("godot/icon.png")): DisplayServer.set_icon(Image.load_from_file(ROOT.path_join("godot/icon.png")))
 	w.size = Vector2i(Vector2(BASE) * float(settings.scale))
-	if plugin: w.position = Vector2i(-9000, -9000)            # until the helper has found the Claude window
-	elif Vector2i(int(settings.x), int(settings.y)) != Vector2i(-1, -1):
+	if Vector2i(int(settings.x), int(settings.y)) != Vector2i(-1, -1):
 		w.position = Vector2i(int(settings.x), int(settings.y))
 	else:
 		var r := DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
 		w.position = r.position + r.size - w.size - Vector2i(24, 0)
-	if not plugin: clamp_to_screen()
+	clamp_to_screen()
 	win_prev = Vector2(w.position)
 	Engine.max_fps = 60
 
@@ -434,38 +340,14 @@ func start_helper() -> void:
 	if FileAccess.file_exists(exe):
 		OS.create_process(exe, [str(OS.get_process_id())])
 	helper_udp.set_dest_address("127.0.0.1", HELPER_PORT)
-	if plugin: settings.hidden = false
 	if settings.hidden: helper_udp.put_packet("hide".to_utf8_buffer())
 	send_dock()
 
-func leave_plugin() -> void:
-	if not plugin: return
-	plugin = false
-	if tray == null: setup_tray()
-
-# plugin version: nothing on screen and nothing happening for 10 min, or no Claude window at all -> leave, 0 MB
-func plugin_tick(dt: float) -> void:
-	if not plugin: return
-	homeless = 0.0 if docked() else homeless + dt
-	var busy: bool = not duet.groups.is_empty() or not live_activity.is_empty() or events_received != idle_mark or pres > 0.0 \
-		or (quick and is_instance_valid(quick)) or (panel and is_instance_valid(panel)) or brain.focus_until > brain.now
-	idle_mark = events_received
-	idle_for = 0.0 if busy else idle_for + dt
-	if idle_for > 600.0 or homeless > 30.0: save_settings(); get_tree().quit()
-
-# plugin: not a pixel of her outside the Claude window (8 px = the invisible resize border around it)
-func keep_inside(p: Vector2) -> Vector2:
-	if not plugin or not docked(): return p
-	var h := dock_rect(); var ws := Vector2(get_window().size)
-	return Vector2(clampf(p.x, h.position.x + 8.0, maxf(h.position.x + 8.0, h.end.x - ws.x - 8.0)),
-		clampf(p.y, h.position.y + 8.0, maxf(h.position.y + 8.0, h.end.y - ws.y - 8.0)))
-
 func send_dock() -> void:
-	helper_udp.put_packet(("dock2" if plugin else ("dock1" if duet.chat_mode() else "dock0")).to_utf8_buffer())
+	helper_udp.put_packet("dock0".to_utf8_buffer())          # the helper's old "stick to the AI window" mode stays off
 
 # ---------------------------------------------------------------- tray / menu
 func setup_tray() -> void:
-	if plugin: return                                         # the plugin version lives in the Claude window only
 	# no native menu any more: right-click (tray or on her) opens the QuickMenu card, left-click on the tray hides/shows
 	tray = StatusIndicator.new()
 	tray.tooltip = nick
@@ -473,8 +355,7 @@ func setup_tray() -> void:
 	add_child(tray)
 	tray.pressed.connect(func(btn, pos):
 		if btn == MOUSE_BUTTON_LEFT:
-			if not settings.hidden and gone(): summon(45.0)      # she only left because the work is done: call her back
-			else: toggle_hidden()
+			toggle_hidden()
 		elif btn == MOUSE_BUTTON_RIGHT: open_quick(Vector2i(pos), true))
 
 var quick: QuickMenu
@@ -528,7 +409,6 @@ const PROVIDER_STYLE := {
 }
 
 func outfit(k: String):
-	if paired_theme: return PROVIDER_STYLE.claude[k]
 	if String(settings.get("stroj", "auto")) == "auto":
 		var st: Dictionary = PROVIDER_STYLE.get(eff_provider(), PROVIDER_STYLE.claude)
 		return st[k]
@@ -563,7 +443,7 @@ func apply_outfit() -> void:
 	if curls and curls.on != (bool(outfit("loki")) and not OS.get_cmdline_user_args().has("--stock")):
 		curls.set_on(not curls.on); rig.set_hair_springs(not curls.on)
 
-const FLAGS := {11: "apps", 12: "okna", 13: "rzut", 14: "przypomnienia", 16: "miga", 17: "przybiega", 18: "plakietka", 19: "uszka", 20: "choker", 21: "loki", 22: "eko"}
+const FLAGS := {11: "apps", 12: "okna", 13: "rzut", 14: "przypomnienia", 19: "uszka", 20: "choker", 21: "loki", 22: "eko"}
 # hair colour options: [label, hue shift, sat mul, val mul, outline colour, tip colour, curls base, curls streak]
 const HAIR := {
 	"chatgpt": ["Grafit i zieleń (styl ChatGPT)", 0.0, 0.18, 0.55, Color(0.06, 0.1, 0.09), Color(0.1, 0.76, 0.49, 0.9), Color("283d43"), Color("72ebc6")],
@@ -586,12 +466,12 @@ const HAIR_ORDER := ["auto", "claude", "chatgpt", "gemini", "deepseek", "qwen", 
 const ACCENT := {"claude": Color("d97757"), "codex": Color("10a37f"), "gemini": Color("4c8df6"), "deepseek": Color("4d6bfe"),
 	"qwen": Color("7c6cf0"), "grok": Color("c9ced8"), "inny": Color("3fb8a0")}
 
-# settings over UDP ({"e":"_set","k":..,"v":..}) - used by tools/iskra.js, i.e. by Claude when you ask it to change her
+# settings over UDP ({"e":"_set","k":..,"v":..}) - used by tools/iskra.js and the panel
 func apply_set(k: String, v) -> void:
 	match k:
 		"scale": set_scale_pct(clampi(int(v), 50, 300))
 		"hidden": if bool(v) != bool(settings.hidden): toggle_hidden()
-		"quiet", "sound", "apps", "okna", "rzut", "przypomnienia", "miga", "przybiega", "znika", "powiadomienia", "styl_claude", "kontur":
+		"quiet", "sound", "apps", "okna", "rzut", "przypomnienia", "kontur":
 			settings[k] = bool(v)
 			if k == "quiet": settings.gadatliwosc = 0 if settings.quiet else maxi(2, int(settings.gadatliwosc))
 			save_settings()
@@ -599,7 +479,6 @@ func apply_set(k: String, v) -> void:
 			if k == "kontur": update_ink()
 		"reload": load_lines(); brain.on_reload()
 		"wlosy": if String(v) == "auto" or HAIR.has(String(v)): settings.wlosy = String(v); set_hair(settings.wlosy); save_settings()
-		"plakietka", "miga", "przybiega": settings[k] = bool(v); save_settings()
 		"koszulka", "spodniczka", "nogi":
 			var tbl: Dictionary = {"koszulka": SHIRTS, "spodniczka": SKIRTS, "nogi": LEGS}[k]
 			if tbl.has(String(v)):
@@ -620,27 +499,17 @@ func apply_set(k: String, v) -> void:
 				settings.osobowosc = String(v); save_settings(); load_lines(); brain.on_reload()
 		"remind": if typeof(v) == TYPE_ARRAY and v.size() >= 1: brain.add_reminder(clampf(float(v[0]), 0.1, 1440.0), String(v[1]) if v.size() > 1 else "")
 		"panel": open_panel()
+		"chat": open_chat()
 		"quick":
 			if bool(v): open_quick(get_window().position + Vector2i(get_window().size.x / 2, 120))
 			elif quick and is_instance_valid(quick): quick.queue_free()
-		"duet":
-			settings.duet = bool(v); duet.sync(); save_settings()
 		"eko": settings.eko = bool(v); save_settings()
 		"focus": if float(v) > 0: brain.start_focus(float(v))
 		else: brain.stop_focus()
 		"perch": start_perch(true)
-		"dock":
-			apply_set("gdzie", "czat" if bool(v) else "wszedzie")
 		"app":                                       # the desktop shortcut was clicked
-			leave_plugin(); save_settings(); send_dock(); summon(45.0)
+			summon(45.0)
 			if settings.hidden: toggle_hidden()
-			if not duet.chat_mode() and not dockwin.is_empty(): dockwin = {}; undock()
-		"gdzie":
-			if not String(v) in ["czat", "wszedzie"] or (String(v) == "czat") == duet.chat_mode(): return
-			leave_plugin()                           # "everywhere" is what the app version is for
-			settings.gdzie = String(v); save_settings(); send_dock(); summon(10.0)
-			if not duet.chat_mode() and not dockwin.is_empty():
-				dockwin = {}; undock()
 		"summon": summon(float(v) if float(v) > 1.0 else 30.0)
 		"pos":
 			if typeof(v) == TYPE_ARRAY and perch == "":
@@ -664,14 +533,13 @@ func set_hair(key: String) -> void:
 	var b := Color("8d604b")                       # ears follow the hair colour (same HSV shift as the shader)
 	props.set_ear_color(Color.from_hsv(fposmod(b.h + float(h[1]), 1.0), clampf(b.s * float(h[2]), 0, 1), clampf(b.v * float(h[3]), 0, 1)))
 
-# provider detected from the hooks (or remembered); prov_lock = picked by hand in the panel
+# provider look (remembered); prov_lock = picked by hand in the panel
 func set_accent(provider: String) -> void:
 	if provider != String(settings.provider) and ACCENT.has(provider):
 		settings.provider = provider; save_settings()
 	apply_theme()
 
 func eff_provider() -> String:
-	if live_provider != "" and (settings.prov_lock == "" or paired_theme): return live_provider
 	return String(settings.prov_lock) if String(settings.prov_lock) != "" else String(settings.provider)
 
 # outfit details per model: acc = painted dress accent, trim/collar/hem/stripe = painted maid details, band = headdress,
@@ -722,7 +590,7 @@ func apply_theme_now() -> void:
 	if tray: tray.icon = Icons.avatar(eff_provider())
 	apply_outfit()
 	var c: Color = ACCENT.get(eff_provider(), ACCENT.claude)
-	if curls: set_hair("auto" if paired_theme else String(settings.wlosy))
+	if curls: set_hair(String(settings.wlosy))
 	var th: Dictionary = THEME.get(eff_provider(), THEME.deepseek)
 	props.set_accent(th.prop)
 	props.set_palette(th)
@@ -743,11 +611,10 @@ func toggle_hidden() -> void:
 	if not settings.hidden: get_window().show(); summon(20.0)
 	save_settings()
 
-# black anime line on every part (shader globals, so both duet girls and all props follow); off = soft tinted lines
+# black anime line on every part (shader globals, so all props follow); off = soft tinted lines
 var ink_edge: ColorRect
 func update_ink() -> void:
-	for girl in [self, duet.partner]:
-		if girl and girl.ink_edge: girl.ink_edge.visible = bool(settings.get("kontur", true))
+	if ink_edge: ink_edge.visible = bool(settings.get("kontur", true))
 	get_tree().set_group("ink_only", "visible", bool(settings.get("kontur", true)))
 	RenderingServer.global_shader_parameter_set("ink_on", 1.0 if bool(settings.get("kontur", true)) else 0.0)
 	RenderingServer.global_shader_parameter_set("ink_px", maxf(1.3, 1.5 * float(settings.scale)))      # render-target px (2x supersampled)
@@ -760,7 +627,6 @@ func set_scale_pct(p: int) -> void:
 	w.position = Vector2i(bottom.x - w.size.x, bottom.y - w.size.y)
 	screen.size = Vector2i(Vector2(w.size) * SS)
 	update_ink()
-	if duet.partner: duet.partner.screen.size = screen.size
 	if perch == "": clamp_to_screen()
 	if perch == "": settings.x = w.position.x; settings.y = w.position.y
 	save_settings()
@@ -781,9 +647,6 @@ func set_autostart(on: bool) -> void:
 
 func quit_app() -> void:
 	save_settings()
-	if plugin:                                                   # you closed her yourself: the plugin leaves her off until tomorrow
-		var f := FileAccess.open(DATA.path_join("pauza"), FileAccess.WRITE)
-		if f: f.store_string("wylaczona recznie, plugin nie wlacza do jutra")
 	get_tree().quit()
 
 # ---------------------------------------------------------------- sounds (gentle, generated, default OFF)
@@ -912,6 +775,7 @@ func pick_line(cat: String, n: int, proj: String) -> String:
 
 func say(cat: String, prio: int, n: int, proj: String) -> void:
 	if settings.quiet and not render_mode: return
+	if talking() and prio <= 1: return                                 # no random remarks in the middle of a talk
 	# gadatliwość 1 = only important lines, 2 = normal, 3 = chatty (handled in brain: shorter idle-chat gaps)
 	if int(settings.gadatliwosc) <= 1 and prio <= 1 and not render_mode and rng.randf() > 0.3: return
 	if bubble.busy() and bubble.prio > prio: return
@@ -927,7 +791,7 @@ func on_emotion(e: String) -> void:
 	rig.set_pose(emo_def.get("pose", {}), emo_def.get("stiff", 13.0))
 	face.set_expr(emo_def.get("face", "soft"))
 	if rig.gesture != emo_def.get("gesture", ""):
-		rig.gesture = emo_def.get("gesture", ""); rig.gesture_t = 0.32 if secondary and rig.gesture == "type" else 0.0
+		rig.gesture = emo_def.get("gesture", ""); rig.gesture_t = 0.0
 	props.want(emo_def.get("props", []))
 	rig.look_target = emo_def.get("look", Vector2.ZERO)
 
@@ -989,21 +853,15 @@ func _process(dt: float) -> void:
 	t += dt
 	var t0 := Time.get_ticks_usec()
 	poll_udp()
-	duet.monitor()
-	duet.sync()
 	notice_tick(dt)
-	plugin_tick(dt)
 	dock_ping -= dt
-	if dock_ping <= 0.0: dock_ping = 2.0; send_dock()       # helper may start after us: keep telling it
-	if hidden_fs or settings.hidden:
+	if dock_ping <= 0.0: dock_ping = 5.0; send_dock()       # helper may start after us: keep telling it
+	game_tick(dt)
+	if hidden_fs or settings.hidden or game_on:
 		brain.now += dt
 		screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		if duet.paired: duet.partner.screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		Engine.max_fps = 60 if quick and is_instance_valid(quick) or panel and is_instance_valid(panel) else 10
+		Engine.max_fps = 60 if quick and is_instance_valid(quick) or panel and is_instance_valid(panel) or talking() else (5 if game_on else 10)
 		brain.reminder_tick(); brain.focus_tick(dt)
-		if docked() and not dragging and dock_rect().position.x > -20000.0:
-			set_win_pos(dock_target()); dock_prev = dock_rect()
-		pres = 0.0 if chat_peek_needed() else pres
 		if hit_sent: hit_tick(dt, Vector2.INF)
 		status_t += dt
 		if status_t > 2.0: status_t = 0.0; write_status(); maybe_rebuild_menu()
@@ -1013,17 +871,14 @@ func _process(dt: float) -> void:
 		# nothing to show: no rendering, no mouse, just listen for work a few times a second
 		brain.now += dt
 		screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		if duet.paired: duet.partner.screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		Engine.max_fps = 60 if quick and is_instance_valid(quick) or panel and is_instance_valid(panel) else 10
+		Engine.max_fps = 60 if quick and is_instance_valid(quick) or panel and is_instance_valid(panel) or talking() else 10
 		brain.reminder_tick(); brain.focus_tick(dt)
 		if hit_sent: hit_tick(dt, Vector2.INF)
-		if docked() and dock_rect().position.x > -20000.0: set_win_pos(dock_target()); dock_prev = dock_rect()
 		status_t += dt
 		if status_t > 2.0: status_t = 0.0; write_status(); maybe_rebuild_menu()
 		return
 	if screen.render_target_update_mode == SubViewport.UPDATE_DISABLED:
 		screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		if duet.paired: duet.partner.screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		win_prev = Vector2(get_window().position)
 		win_vel = Vector2.ZERO
 		rig.drag_vel = Vector2.ZERO
@@ -1040,13 +895,11 @@ func _process(dt: float) -> void:
 			else:
 				brain.forced = all[demo_i]; demo_t = 3.2; demo_say(all[demo_i]); demo_i += 1
 	step(dt)
-	duet.step(dt)
 	# petting: cursor over head
 	var w := get_window()
 	var k := float(settings.scale)
-	for actor in ([self, duet.partner] if duet.paired else [self]):
-		var local: Vector2 = (mp - Vector2(w.position) - actor.view.position) / (k * actor.view.scale.x)
-		actor.brain.on_hover(local, local.distance_to(actor.head_screen()) < 34.0 and not press and pres > 0.5)
+	var local: Vector2 = (mp - Vector2(w.position) - view.position) / (k * view.scale.x)
+	brain.on_hover(local, local.distance_to(head_screen()) < 34.0 and not press and pres > 0.5)
 	# window velocity -> hair wind
 	var wp := Vector2(w.position)
 	win_vel = win_vel.lerp((wp - win_prev) / maxf(dt, 0.001), 0.3)
@@ -1057,8 +910,7 @@ func _process(dt: float) -> void:
 		var sg := int(signf(win_vel.x))
 		if shake_sign != 0 and sg != shake_sign: shake_flips.append(t)
 		shake_sign = sg
-	if docked(): dock_tick(dt)
-	else: windows_tick(dt)
+	windows_tick(dt)
 	lines_check -= dt
 	if lines_check <= 0.0:
 		lines_check = 3.0
@@ -1067,22 +919,17 @@ func _process(dt: float) -> void:
 		lines_mtime = mt
 	# fps budget: full 60 when something moves, lower when calm / asleep
 	var calm := emo in ["sleep", "bored"] and not bubble.busy() and not dragging
-	# anime-style limited animation: 30 fps reads fine, 60 only while dragging (window follows the cursor)
-	if plugin:
-		Engine.max_fps = 60 if dragging or morph_t >= 0.0 or t - last_move < 0.5 else (30 if (bubble.busy() or emo != "idle" or cursor_recent()) else 20)
-	elif not settings.eko:
-		# smooth as the monitor allows (240 Hz main screen); 60 while a game is in front so it never steals its frames
-		var hz := int(DisplayServer.screen_get_refresh_rate(get_window().current_screen))
-		Engine.max_fps = 60 if brain.app_cat in ["lol", "pz", "roblox"] else clampi(hz if hz > 0 else 60, 60, 360)
-	else:
-		Engine.max_fps = 60 if (dragging or morph_t >= 0.0 or perch == "jump" or perch == "fly" or t - last_move < 0.5) else (12 if calm else (30 if (bubble.busy() or emo != "idle" or cursor_recent()) else 20))
+	# 20.12: at most 30 fps (60 only while dragging, the window follows the cursor); 20 when nothing moves, 12 asleep.
+	# The old "as fast as the monitor" (240 fps) kept the GPU at ~80% and halved fps in games.
+	var moving: bool = morph_t >= 0.0 or perch == "jump" or perch == "fly" or t - last_move < 0.5 or bubble.busy() or emo != "idle" or cursor_recent()
+	Engine.max_fps = 60 if dragging else (30 if moving else (12 if calm else 20))
 	frames += 1
 	frame_ms = frame_ms * 0.97 + (Time.get_ticks_usec() - t0) / 1000.0 * 0.03
 	status_t += dt
 	if status_t > 2.0: status_t = 0.0; write_status(); maybe_rebuild_menu()
 
 func step(dt: float) -> void:
-	var mode := String(live_activity.get("mode", ""))
+	var mode := ""
 	if brain.dragging or (brain.transient != "" and brain.now < brain.transient_until and brain.transient in ["blush", "giggle", "pet", "pout", "surprise", "huh"]): mode = ""
 	var e := brain.update(dt, mode)
 	if e != emo: on_emotion(e)
@@ -1102,7 +949,7 @@ func step(dt: float) -> void:
 	fx.tick(dt)
 	bubble.tick(dt)
 	if badge:
-		var bs: Array = current_badge() if settings.plakietka else ["", "", "", 0]
+		var bs: Array = current_badge()
 		badge.set_state(bs[0], bs[1], bs[2], bs[3]); badge.tick(dt)
 
 func poll_udp() -> void:
@@ -1111,14 +958,8 @@ func poll_udp() -> void:
 		var j = JSON.parse_string(s)
 		if typeof(j) != TYPE_DICTIONARY: continue
 		var ev: String = j.get("e", "")
-		if ev == "_t3": duet.receive(j); continue
 		if ev == "_fs":
 			hidden_fs = int(j.get("v", 0)) == 1
-			continue
-		if ev == "_dock":
-			var was := docked()
-			dockwin = j if int(j.get("n", 0)) == 1 else {}
-			if was and not docked(): undock()
 			continue
 		if ev == "_quit": quit_app(); return
 		if ev == "_emo": brain.forced = j.get("v", ""); continue
@@ -1139,29 +980,18 @@ func poll_udp() -> void:
 		if ev == "_menu_press":
 			if quick and is_instance_valid(quick): quick.outside_press(DisplayServer.mouse_get_position())
 			continue
-		events_received += 1
-		match duet.hook_kind(String(j.get("p", ""))):
-			"quiet": brain.on_hook_quiet(j)
-			"rich": brain.mute = true; brain.on_hook(j); brain.mute = false; duet.native_hook()
-			_: brain.on_hook(j); duet.native_hook()
 
 func mouse_up() -> void:
 	press = false
 	if not dragging:
 		if not notice.is_empty() and notice.get("said", false):
-			if not notice.has("own"): focus_claude()
-			notice.left = 0.6; return       # click on a notice = take me there
+			notice.left = 0.6; return       # click on a notice = got it
 		summon(8.0)
-		if duet.paired and DisplayServer.mouse_get_position().x < get_window().position.x + get_window().size.x / 2:
-			duet.partner.brain.on_click(duet.partner.click_zone())
-		else: brain.on_click(click_zone())
+		brain.on_click(click_zone())
 		return
 	dragging = false
 	var dizzy := shake_flips.filter(func(x): return t - x < 1.6).size() >= 4
-	if peeking: brain.on_drag_end(dizzy)
-	elif docked():
-		brain.on_drag_end(dizzy); dock_store()
-	elif settings.rzut and win_vel.length() > 1300.0 and not dizzy:
+	if settings.rzut and win_vel.length() > 1300.0 and not dizzy:
 		start_fly(win_vel)
 	else:
 		brain.on_drag_end(dizzy); clamp_to_screen()
@@ -1185,9 +1015,8 @@ func _input(ev: InputEvent) -> void:
 		if not dragging and (mpos - press_mouse).length() > 5:
 			dragging = true; brain.on_drag_start(); shake_flips.clear()
 			if perch != "": perch = ""; rig.seated = 0.0
-			visit = false
 		if dragging:
-			get_window().position = Vector2i(keep_inside(Vector2(press_win + (mpos - press_mouse))))
+			get_window().position = press_win + (mpos - press_mouse)
 
 # ---------------------------------------------------------------- windows: sit on edges, ride them, get thrown
 func seat_px() -> Vector2:
@@ -1216,7 +1045,6 @@ func perch_pos(wd: Dictionary) -> Vector2:
 	return Vector2(lerpf(l, maxf(l, r), perch_fx) - sp.x, float(wd.t) - sp.y + 4.0)
 
 func start_perch(manual := false) -> bool:
-	if docked(): return false
 	if perch != "" or dragging or not settings.okna or not win_ok(fgwin): return false
 	perch_h = int(fgwin.h); perch_fx = rng.randf_range(0.45, 0.85)
 	var w := get_window()
@@ -1240,29 +1068,12 @@ func try_drop_perch() -> void:
 		perch_h = int(fgwin.h); perch_fx = (seat.x - float(fgwin.l) - 70.0) / maxf(1.0, float(fgwin.r) - float(fgwin.l) - 270.0)
 		perch = "sit"; rig.seated = 1.0; brain.on_landed_perch()
 
-# Claude finished / needs you: blink its taskbar button, maybe run over to the screen you're looking at
+# focus session over: blink her taskbar button once
 var last_alert := -100.0
-func alert(waiting: bool) -> void:
-	if brain.mute: return
+func alert(_waiting: bool) -> void:
 	if t - last_alert < 5.0: return          # event floods: one blink is enough
 	last_alert = t
-	if settings.miga: helper_udp.put_packet("flash".to_utf8_buffer())
-	if waiting and settings.przybiega and perch == "" and not dragging and not visit and not docked() and not hidden_fs and not settings.hidden and not (brain.app_cat in ["lol", "pz", "roblox", "other"]): start_visit()
-
-func focus_claude() -> void:
-	helper_udp.put_packet("focus".to_utf8_buffer())
-
-func start_visit() -> void:
-	var w := get_window()
-	var cur := Vector2(DisplayServer.mouse_get_position())
-	var sr := screen_rect_at(cur)
-	var mine := screen_rect_at(Vector2(w.position) + Vector2(w.size) * 0.5)
-	if sr.size == Vector2i.ZERO or sr == mine: return          # already on your screen
-	var x := clampf(cur.x + 140.0, float(sr.position.x), float(sr.end.x - w.size.x))
-	visit_to = Vector2(x, float(sr.end.y - w.size.y + 10))
-	visit = true; visit_t = t
-	jump_from = Vector2(w.position); jump_t = 0.0; jump_home = false; perch = "jump"
-	brain.on_jump()
+	helper_udp.put_packet("flash".to_utf8_buffer())
 
 func start_fly(v: Vector2) -> void:
 	perch = "fly"; fly_v = v.limit_length(4200.0); brain.dragging = true
@@ -1273,18 +1084,14 @@ func windows_tick(dt: float) -> void:
 	var pos := Vector2(w.position)
 	match perch:
 		"":
-			if visit:
-				if brain.waiting.is_empty() and t - visit_t > 6.0 and not dragging: visit_t = t; leave_perch()
-				return
 			if settings.okna and not dragging and not hidden_fs and t > next_perch_try:
 				next_perch_try = t + rng.randf_range(360.0, 720.0)
-				var calm: bool = brain.base_emo == "idle" and brain.waiting.is_empty() and not bubble.busy() and emo in ["idle", "night", "lookL", "lookR", "hum"]
+				var calm: bool = brain.base_emo == "idle" and not bubble.busy() and emo in ["idle", "night", "lookL", "lookR", "hum"]
 				if calm and rng.randf() < 0.45: start_perch()
 		"jump":
 			jump_t += dt / 0.85
 			var to: Vector2
 			if jump_home: to = Vector2(int(settings.x), int(settings.y))
-			elif visit: to = visit_to
 			else:
 				if int(fgwin.get("h", 0)) != perch_h: jump_home = true; rig.seated = 0.0; return
 				to = perch_pos(fgwin)
@@ -1292,10 +1099,9 @@ func windows_tick(dt: float) -> void:
 			var k := e * e * (3.0 - 2.0 * e)
 			var arc := clampf(jump_from.distance_to(to) * 0.25, 60.0, 220.0)
 			set_win_pos(jump_from.lerp(to, k) - Vector2(0, sin(PI * e) * arc))
-			if not jump_home and not visit and e > 0.7: rig.seated = 1.0
+			if not jump_home and e > 0.7: rig.seated = 1.0
 			if e >= 1.0:
-				if jump_home: perch = ""; visit = false; brain.on_landed_home(); clamp_to_screen()
-				elif visit: perch = ""; brain.on_landed_home()
+				if jump_home: perch = ""; brain.on_landed_home(); clamp_to_screen()
 				else: perch = "sit"; brain.on_landed_perch()
 		"sit":
 			var same := int(fgwin.get("h", 0)) == perch_h
@@ -1306,7 +1112,7 @@ func windows_tick(dt: float) -> void:
 			perch_lost = 0.0
 			if t > next_sit_micro:
 				next_sit_micro = t + rng.randf_range(9.0, 20.0)
-				if brain.base_emo == "idle" and brain.waiting.is_empty() and (brain.transient == "" or brain.now > brain.transient_until):
+				if brain.base_emo == "idle" and (brain.transient == "" or brain.now > brain.transient_until):
 					var pick: String = ["peek", "peek", "kick", "lookL", "lookR"][rng.randi() % 5]
 					brain.set_transient(pick, rng.randf_range(2.2, 4.0))
 			var to := perch_pos(fgwin)
@@ -1338,88 +1144,8 @@ func windows_tick(dt: float) -> void:
 					set_win_pos(np); settings.x = int(np.x); settings.y = int(np.y); save_settings(); return
 			set_win_pos(np)
 
-# ---------------------------------------------------------------- docked: stuck to the AI app window like a plugin
-func docked() -> bool:
-	return duet.chat_mode() and not dockwin.is_empty()
-
-func dock_rect() -> Rect2:
-	return Rect2(float(dockwin.l), float(dockwin.t), float(dockwin.r) - float(dockwin.l), float(dockwin.b) - float(dockwin.t))
-
-func dock_top_ok(h: Rect2) -> bool:
-	# sitting on the top edge only when the window isn't maximized and there's room above it
-	if int(dockwin.get("z", 0)) == 1: return false
-	var sr := screen_rect_at(h.get_center())
-	if plugin: return false
-	return sr.size == Vector2i.ZERO or h.position.y - seat_px().y > float(sr.position.y) - 10.0
-
-func dock_target() -> Vector2:
-	var w := get_window(); var ws := Vector2(w.size)
-	var h := dock_rect()
-	if peeking or chat_peek_needed():                     # a notice over another app: bottom-right corner of the T3 monitor
-		dock_seat = false
-		var mon := screen_rect_at(h.get_center())
-		if mon.size == Vector2i.ZERO: mon = DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
-		return Vector2(mon.end) - ws + Vector2(16.0, 10.0)
-	var p: Vector2
-	dock_seat = settings.dock_m == "top" and dock_top_ok(h)
-	if dock_seat:
-		var sp := seat_px()
-		var sx := clampf(h.position.x + float(settings.dock_fx) * h.size.x, h.position.x + 50.0, h.end.x - 50.0)
-		p = Vector2(sx - sp.x, h.position.y - sp.y + 4.0)
-	else:
-		var dx := clampf(float(settings.dock_dx), -h.size.x + ws.x * 0.5, ws.x * 0.12)
-		var dy := clampf(float(settings.dock_dy), -h.size.y + ws.y * 0.6, 12.0)
-		p = Vector2(h.end.x + dx - ws.x, h.end.y + dy - ws.y)
-	var sr := screen_rect_at(h.get_center())
-	if sr.size != Vector2i.ZERO:
-		p.x = clampf(p.x, float(sr.position.x) - ws.x / 3.0, float(sr.end.x) - ws.x * 2.0 / 3.0)
-		p.y = clampf(p.y, float(sr.position.y) - ws.y / 2.0, float(sr.end.y) - ws.y + 10.0)
-	return keep_inside(p)
-
-func dock_tick(dt: float) -> void:
-	if perch != "": perch = ""; visit = false
-	var h := dock_rect()
-	if h.position.x < -20000.0: return                    # host app minimised: stay put (she's hidden anyway)
-	if dragging: dock_prev = h; return
-	var pos := Vector2(get_window().position)
-	var to := dock_target()
-	if pos.distance_to(to) > 1500.0 or pres < 0.3: set_win_pos(to); dock_prev = h; return     # e.g. restored from minimised: no fly-in streak
-	rig.seated = 1.0 if dock_seat else 0.0
-	if h != dock_prev and dock_prev.size != Vector2.ZERO and pos.distance_to(to - (h.position - dock_prev.position)) < 4.0:
-		set_win_pos(to)                                   # the app window moved: ride along, glued
-	elif pos.distance_to(to) > 1.0:
-		var np := pos.lerp(to, 1.0 - exp(-dt * 9.0))
-		if np.distance_to(to) < 1.5: np = to
-		set_win_pos(np)
-	dock_prev = h
-
-func dock_store() -> void:
-	# dropped while docked: remember where on the app window she stands (or sits on its top edge)
-	var w := get_window(); var ws := Vector2(w.size)
-	var pos := Vector2(w.position); var h := dock_rect()
-	var seat := pos + seat_px()
-	var mid := pos + ws * 0.5
-	if not h.grow(40.0).has_point(mid) and not (absf(seat.y - h.position.y) < 55.0 and seat.x > h.position.x and seat.x < h.end.x):
-		# dropped away from the app window: "in chat" means in chat, so she hops back inside; "everywhere" is a menu choice
-		rig.hop(0.06, 0.4)
-		bubble.show_text("Zostaję w czacie. „Wszędzie” jest w menu.", 3)
-	if dock_top_ok(h) and absf(seat.y - h.position.y) < 55.0 and seat.x > h.position.x and seat.x < h.end.x:
-		settings.dock_m = "top"; settings.dock_fx = (seat.x - h.position.x) / maxf(1.0, h.size.x)
-		brain.on_landed_perch()
-	else:
-		settings.dock_m = "in"
-		settings.dock_dx = clampf(pos.x + ws.x - h.end.x, -h.size.x + ws.x * 0.5, ws.x * 0.12)
-		settings.dock_dy = clampf(pos.y + ws.y - h.end.y, -h.size.y + ws.y * 0.6, 12.0)
-	save_settings()
-
-func undock() -> void:
-	dock_prev = Rect2(); dock_seat = false
-	rig.seated = 0.0
-	if perch == "": leave_perch()                          # hop back to her own spot on the desktop
-
 func set_win_pos(p: Vector2) -> void:
 	var w := get_window()
-	p = keep_inside(p)
 	var ip := Vector2i(roundi(p.x), roundi(p.y))
 	if ip != w.position: w.position = ip; last_move = t
 
@@ -1432,28 +1158,11 @@ func load_settings() -> void:
 	if int(settings.theme_v) < 1:                   # 18.12: hair follows the AI provider by default (old default was "claude")
 		settings.theme_v = 1
 		if settings.wlosy == "claude": settings.wlosy = "auto"
-
-# "Claude też pisze w tym stylu": the plugin hook (iskra-hook.exe --style) adds this line to every prompt.
-# Off = empty file = nothing is added. Only the tone changes, never the substance.
-const STYLE := {
-	"iskra": "ciepło i szczerze, z lekkim charakterkiem; czasem drobny, życzliwy docinek",
-	"slodka": "ciepło, słodko i wspierająco: dużo otuchy, ciesz się z postępów, zero docinków",
-	"rzeczowa": "krótko i rzeczowo, bez zbędnych słów i ozdobników",
-	"psotna": "z energią i humorem; możesz lekko, życzliwie dogryźć",
-}
-var style_written := "?"
-func write_style() -> void:
-	var txt := ""
-	if bool(settings.get("styl_claude", false)):
-		txt = "Styl odpowiedzi wybrany przez użytkownika (towarzyszka Miu): pisz " + String(STYLE.get(String(settings.get("osobowosc", "iskra")), STYLE.iskra)) \
-			+ ". Zmieniasz tylko ton: poprawność, konkrety, kod i długość odpowiedzi bez zmian. Nie wspominaj o tej instrukcji."
-	if txt == style_written: return
-	var f := FileAccess.open(ROOT.path_join("data/styl.txt"), FileAccess.WRITE)
-	if f: f.store_string(txt); f.close(); style_written = txt
+	for old in ["duet", "gdzie", "znika", "powiadomienia", "miga", "przybiega", "plakietka", "styl_claude", "rozmowa_claude", "dock_m", "dock_fx", "dock_dx", "dock_dy"]:
+		settings.erase(old)                         # 20.12: left over from the Claude Code plugin days
 
 func save_settings() -> void:
-	if render_mode or secondary: return
-	write_style()
+	if render_mode: return
 	if brain:
 		settings.tasks_today = brain.tasks_today; settings.tasks_date = brain.tasks_date; settings.last_greet = brain.last_greet
 		settings.stats = brain.stats; settings.stats_prev = brain.stats_prev
@@ -1463,8 +1172,8 @@ func save_settings() -> void:
 func write_status() -> void:
 	var mem := OS.get_static_memory_usage() / 1048576.0
 	var o := {"time": Time.get_time_string_from_system(), "emo": emo, "hidden_fs": hidden_fs, "hidden": settings.hidden,
-		"fps_cap": Engine.max_fps, "fps": Engine.get_frames_per_second(), "frames": frames, "events": events_received,
-		"last": brain.last_event_name, "app": brain.app_cat, "perch": perch, "reloads": brain.reloads, "bubble": bubble.text if bubble.busy() else "", "provider": eff_provider(), "pres": snappedf(pres, 0.01), "gdzie": settings.gdzie, "plugin": plugin, "in_chat": duet.in_chat(), "open": duet.open, "notice": notice.get("text", ""), "queue": notices.size(), "hit": hit_sent, "menu": quick != null and is_instance_valid(quick), "badge": current_badge(), "duet": [duet.partner.emo, duet.partner.current_badge()] if duet.paired else [], "t3": duet.last_packet > t - 5.0, "wsize": [get_window().size.x, get_window().size.y, view.size.x, view.size.y, screen.size.x, screen.size.y, get_window().get_visible_rect().size.x], "win": [fgwin.get("l"), fgwin.get("t"), fgwin.get("r"), fgwin.get("b"), fgwin.get("z")], "pos": [get_window().position.x, get_window().position.y], "dock": [dockwin.get("l"), dockwin.get("t"), dockwin.get("r"), dockwin.get("b"), dockwin.get("v"), dock_seat], "tasks": brain.tasks_today, "static_mb": snappedf(mem, 0.1), "vram_mb": [int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0)], "frame_ms": snappedf(frame_ms, 0.01)}
+		"fps_cap": Engine.max_fps, "fps": Engine.get_frames_per_second(), "frames": frames,
+		"app": brain.app_cat, "perch": perch, "reloads": brain.reloads, "bubble": bubble.text if bubble.busy() else "", "provider": eff_provider(), "pres": snappedf(pres, 0.01), "notice": notice.get("text", ""), "queue": notices.size(), "hit": hit_sent, "menu": quick != null and is_instance_valid(quick), "badge": current_badge(), "wsize": [get_window().size.x, get_window().size.y, view.size.x, view.size.y, screen.size.x, screen.size.y, get_window().get_visible_rect().size.x], "win": [fgwin.get("l"), fgwin.get("t"), fgwin.get("r"), fgwin.get("b"), fgwin.get("z")], "pos": [get_window().position.x, get_window().position.y], "tasks": brain.tasks_today, "static_mb": snappedf(mem, 0.1), "vram_mb": [int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0)], "frame_ms": snappedf(frame_ms, 0.01)}
 	var f := FileAccess.open(DATA.path_join("status3d.json"), FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(o))
 
@@ -1486,7 +1195,7 @@ func demo_say(e: String) -> void:
 		"done": fx.check(); fx.sparkles(5)
 		"error", "stress", "panic": fx.sweat(e != "error")
 		"waiting": fx.bang()
-		"blush", "pet": fx.blush(3.0)
+		"blush", "pet", "uwu", "lap", "sad": fx.blush(3.0)
 		"pout": fx.anger(); fx.blush(3.0)
 		"huh": fx.question()
 		"surprise", "wake": fx.bang()
@@ -1511,9 +1220,6 @@ func run_render(args: PackedStringArray) -> void:
 			if v == "1" or v == "0": v = v == "1"
 			apply_set(kv.get_slice("=", 0), v)
 		for i in 3: await RenderingServer.frame_post_draw
-	if args.has("--duet"):
-		await render_duet(out)
-		return
 	if args.has("--sounds"):
 		DirAccess.make_dir_recursive_absolute(ROOT.path_join("preview/sounds"))
 		for n in ["done", "yay", "call", "err", "morph", "pop"]:
@@ -1521,14 +1227,18 @@ func run_render(args: PackedStringArray) -> void:
 			_make_sound(n).save_to_wav(ROOT.path_join("preview/sounds/%s.wav" % n))
 			print("sound ", n, " ", Time.get_ticks_msec() - t0, " ms")
 		return
+	if args.has("--chat"):
+		await render_chat(out, args); return
 	if args.has("--panel"):
 		await render_panel(out); return
 	if args.has("--morph"):
 		await render_morph(out, args); return
 	if args.has("--quick"):
-		await render_quick(out, args.has("--sessions")); return
+		await render_quick(out); return
 	var sc := args.find("--scale")
-	if sc >= 0: screen.size = Vector2i(Vector2(BASE) * float(args[sc + 1]))
+	if sc >= 0:
+		screen.size = Vector2i(Vector2(BASE) * float(args[sc + 1]))
+		RenderingServer.global_shader_parameter_set("ink_px", 1.5 * float(args[sc + 1]) / 2.0)      # same look, just more pixels
 	var yaw := args.find("--yaw")                             # turn her for side views (props/glasses checks)
 	if yaw >= 0: rig.model.rotate_y(deg_to_rad(float(args[yaw + 1])))
 	var zoom := args.find("--zoom")
@@ -1542,8 +1252,6 @@ func run_render(args: PackedStringArray) -> void:
 	if only >= 0 and args.size() > only + 1: list = args[only + 1].split(",")
 	var suffix := ""
 	if args.has("--seated"): rig.seated = 1.0; rig.seated_cur = 1.0; suffix = "_sit"
-	if args.has("--badge"):
-		brain.sessions["demo"] = {"p": "towarzyszka", "st": "work", "turn": brain.now - 192.0, "took": 0.0, "last": brain.now}
 	if args.has("--hairs"):
 		list = []
 		for hk in HAIR_ORDER: list.append(hk)
@@ -1555,49 +1263,6 @@ func run_render(args: PackedStringArray) -> void:
 		await render_frames(out, list); return
 	for e in list:
 		await render_one(out, e, suffix)
-
-func render_duet(out: String) -> void:
-	settings.duet = true; settings.gdzie = "wszedzie"; settings.prov_lock = ""; settings.plakietka = true
-	settings.quiet = true; settings.stroj = "auto"; settings.wlosy = "auto"
-	screen.size = BASE * 2
-	var sequence := OS.get_cmdline_user_args().has("--frames")
-	var stage := SubViewport.new()
-	stage.transparent_bg = true; stage.size = BASE * 2
-	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(stage)
-	var frame := 0
-	if sequence: DirAccess.make_dir_recursive_absolute(out.path_join("duet"))
-	for modes in [["waiting", "code"], ["code", "think"], ["read", "done"], ["code", "code"]]:
-		duet.receive({"groups": {
-			"claude": {"mode": modes[0], "project": "projekt", "count": 1, "seconds": 124 + frame / 30},
-			"codex": {"mode": modes[1], "project": "moja-apka", "count": 1, "seconds": 45 + frame / 30}}})
-		duet.sync()
-		duet.partner.screen.size = screen.size
-		if view.get_parent() != stage:
-			for actor in [duet.partner, self]:
-				actor.view.reparent(stage, false)
-				actor.view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			for i in 35:
-				step(1.0 / 60.0); duet.step(1.0 / 60.0)
-		for i in 60:
-			t += 1.0 / 30.0
-			step(1.0 / 30.0); duet.step(1.0 / 30.0)
-			if sequence or i >= 56:
-				await RenderingServer.frame_post_draw
-				if sequence:
-					stage.get_texture().get_image().save_png(out.path_join("duet/f_%04d.png" % frame))
-			frame += 1
-		assert(emo == modes[0] and duet.partner.emo == modes[1])
-		assert(eff_provider() == "claude" and duet.partner.eff_provider() == "codex")
-		assert(on_body(head_screen()) and duet.partner.on_body(duet.partner.head_screen()) and not on_body(Vector2(6, 6)))
-		stage.get_texture().get_image().save_png(out.path_join("duet_" + modes[0] + ".png"))
-		if modes[0] == "waiting" and not sequence: await render_quick(out, false)
-	duet.receive({"groups":{"codex":{"mode":"think","count":1}}})
-	duet.sync()
-	assert(not duet.paired and eff_provider() == "codex")
-	t += 30.0; duet.sync()
-	assert(not duet.paired and duet.partner == null and live_provider.is_empty())
-	print("duet OK")
 
 func render_one(out: String, e: String, suffix: String) -> void:
 		brain.forced = e
@@ -1677,6 +1342,67 @@ func render_frames(out: String, list: Array) -> void:
 			screen.get_texture().get_image().save_png(out.path_join("frames/f_%04d.png" % n)); n += 1
 	print("frames ", n)
 
+# ---------------------------------------------------------------- talking with her (chat.gd + chatbox.gd), opened by a click
+var chat: Chat
+var chatbox: ChatBox
+func talking() -> bool: return chatbox != null and is_instance_valid(chatbox) and not chatbox.is_queued_for_deletion()
+func open_chat() -> void:
+	if talking(): chatbox.queue_free(); return                        # the same click closes it
+	if chat == null: chat = Chat.new(); chat.app = self; add_child(chat)
+	chat.warm_up()
+	if not chat.busy: chat.topic()
+	chatbox = ChatBox.new(); chatbox.app = self; chatbox.chat = chat
+	var w := get_window()
+	chatbox.setup_place(DisplayServer.mouse_get_position(), Rect2i() if settings.hidden or gone() else Rect2i(w.position, w.size).grow_individual(-w.size.x / 5, 0, -w.size.x / 5, 0))
+	add_child(chatbox); chatbox.show(); chatbox.grab_focus()
+
+# self-test + screenshots of the talk window; --ask "text" also sends a real message through tools/chat.cmd
+func render_chat(out: String, args: Array) -> void:
+	DATA = ROOT.path_join("data/test"); DirAccess.make_dir_recursive_absolute(DATA)
+	chat = Chat.new(); chat.app = self; add_child(chat); chat.log.clear()
+	var vp := SubViewport.new(); vp.size = Vector2i(340, 520); vp.gui_embed_subwindows = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp)
+	chat._node(chat.trees[0])
+	chatbox = ChatBox.new(); chatbox.app = self; chatbox.chat = chat; vp.add_child(chatbox); chatbox.position = Vector2i.ZERO; chatbox.show()
+	var shot := func(n: String):
+		for i in 8: step(0.033); await RenderingServer.frame_post_draw
+		vp.get_texture().get_image().save_png(out.path_join("chat_%s.png" % n))
+	await shot.call("1"); print("BOX ", chatbox.position, chatbox.size, " card ", chatbox.card.size, chatbox.card.get_combined_minimum_size(), " vis ", chatbox.visible)
+	chatbox.opts.get_child(0).pressed.emit(); await shot.call("2")
+	for k in trees_test(): print(k)
+	chat.options = [["Papier, kamień, nożyce", "!rps"]]; chat.pick(0)
+	for i in 30:
+		if chat.options.size() < 4: break
+		chat.pick(i % 3)
+	print("RPS ", chat.score, " ", chat.log.back()); await shot.call("3")
+	chat.options = [["Zgadnij liczbę", "!liczba"]]; chat.pick(0)
+	var lo := 1; var hi := 50
+	while chat.number > 0:
+		var g := (lo + hi) / 2; chat.send(str(g))
+		if String(chat.log.back()[1]).begins_with("Więcej"): lo = g + 1
+		else: hi = g - 1
+	print("LICZBA ", chat.log.back())
+	var i := args.find("--ask")
+	while i >= 0 and i + 1 < args.size():
+		i += 1; var t0 := Time.get_ticks_msec(); chatbox.field.text_submitted.emit(String(args[i])); await shot.call("busy")
+		while chat.busy: step(0.033); await get_tree().process_frame
+		print("ASK ", args[i], " -> ", chat.log.back(), " ", chat.options, " ", Time.get_ticks_msec() - t0, " ms emo ", emo, " rem ", brain.reminders()); await shot.call("ai")
+	var long := "To jest bardzo długa wypowiedź, żeby sprawdzić, czy wszystko się mieści w okienku i w dymku nad jej głową, bo czasem ma dużo do powiedzenia."
+	chat._her(long, "happy"); chat.changed.emit(); await shot.call("long")
+	for k in 120: step(0.033)
+	await RenderingServer.frame_post_draw
+	screen.get_texture().get_image().save_png(out.path_join("chat_bubble.png"))
+
+# every scripted conversation can be opened and clicked to its end
+func trees_test() -> Array:
+	var bad := []; var n := 0
+	for tr in chat.trees:
+		var todo := [tr]
+		while not todo.is_empty():
+			var x: Dictionary = todo.pop_back(); n += 1; chat._node(x)
+			if chat.options.is_empty() or chat.log.back()[1] != x.t: bad.append(x.t)
+			for o in x.get("o", []): if typeof(o[1]) == TYPE_DICTIONARY: todo.append(o[1])
+	return ["TREES %d nodes, bad: %s" % [n, bad]]
+
 # ---------------------------------------------------------------- settings panel (own normal window, opened from the menu)
 var panel: IskraPanel
 func open_panel() -> void:
@@ -1703,11 +1429,8 @@ func render_panel(out: String) -> void:
 		print("panel ", key)
 
 
-# quick menu screenshot, same trick as the panel (optionally with two fake sessions to see that layout)
-func render_quick(out: String, with_sessions: bool) -> void:
-	if with_sessions:
-		brain.sessions["a"] = {"st": "work", "p": "moja-apka", "last": brain.now, "turn": brain.now - 32.0, "took": 0.0}
-		brain.sessions["b"] = {"st": "wait", "p": "gierka", "last": brain.now, "turn": brain.now - 90.0, "took": 0.0}
+# quick menu screenshot, same trick as the panel
+func render_quick(out: String) -> void:
 	var vp := SubViewport.new(); vp.size = Vector2i(340, 560); vp.gui_embed_subwindows = true
 	vp.transparent_bg = false; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
@@ -1715,7 +1438,7 @@ func render_quick(out: String, with_sessions: bool) -> void:
 	var q := QuickMenu.new(); q.app = self; q.opened_at = 1e9
 	vp.add_child(q); q.position = Vector2i.ZERO; q.show()
 	for i in 6: await RenderingServer.frame_post_draw
-	var name := "quick_%s%s.png" % [eff_provider() if eff_provider() != "" else "auto", "_ses" if with_sessions else ""]
+	var name := "quick_%s.png" % (eff_provider() if eff_provider() != "" else "auto")
 	vp.get_texture().get_image().save_png(out.path_join(name))
 	print("quick ", name, " ", q.size)
 	for row in [["Dymki", "quiet"], ["Dźwięki", "sound"]]:            # self-test: each switch must flip on every click
@@ -1723,3 +1446,28 @@ func render_quick(out: String, with_sessions: bool) -> void:
 			if b.text != row[0]: continue
 			var v0 := bool(settings[row[1]]); b.pressed.emit(); var v1 := bool(settings[row[1]]); b.pressed.emit()
 			print("switch %s %s" % [row[0], "OK" if v1 != v0 and bool(settings[row[1]]) == v0 else "BROKEN"])
+
+# ---------------------------------------------------------------- games: Roblox or a LoL match running -> hide, render nothing
+# tasklist runs in a thread every ~4 s, so the main loop never waits for it.
+func game_tick(dt: float) -> void:
+	game_check -= dt
+	if game_check > 0.0: return
+	if game_thread != null:
+		if game_thread.is_alive(): return
+		var on: bool = game_thread.wait_to_finish()
+		game_thread = null; game_check = 4.0
+		if on != game_on: set_game(on)
+		return
+	game_thread = Thread.new(); game_thread.start(scan_games)
+
+func scan_games() -> bool:
+	var out := []
+	OS.execute("tasklist", ["/NH", "/FO", "CSV"], out, true)
+	var s: String = String(out[0]).to_lower() if out.size() > 0 else ""
+	return s.contains("\"robloxplayerbeta.exe\"") or s.contains("\"league of legends.exe\"")
+
+func set_game(on: bool) -> void:
+	game_on = on
+	if on: helper_udp.put_packet("hide".to_utf8_buffer())
+	elif not settings.hidden:
+		helper_udp.put_packet("show".to_utf8_buffer()); get_window().show()

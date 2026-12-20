@@ -1,24 +1,20 @@
-# Miu: towarzyszka dla Claude Code
+# Miu: towarzyszka na pulpit
 
 ![Miu w każdym stroju](docs/img/stroje.png)
 
-Mała dziewczyna 3D, która siedzi w oknie Claude Code i na żywo pokazuje, co robi agent:
+Mała dziewczyna 3D, która stoi na twoim pulpicie, żyje własnym życiem i można z nią pogadać:
 
-- skupia się i stuka w klawiaturę, gdy pisze kod; bierze lupę, gdy szuka,
-- cieszy się, gdy testy przejdą; martwi się przy błędach, a po 3 z rzędu łapie się za głowę,
-- macha i woła, gdy Claude czeka na twoją zgodę; mówi „gotowe ✓” z nazwą projektu i dzwoni,
-- nudzi się i zasypia, gdy nic się nie dzieje; rano wita, a w nocy ziewa i każe iść spać,
-- każdy model ma własny strój (Claude, ChatGPT/Codex, Gemini, DeepSeek, Qwen, Grok, inne). Przy zmianie modelu przebiera się z obrotem.
+- **klik = rozmowa**: odpowiadasz, klikając gotowe odpowiedzi; są też minigry (papier-kamień-nożyce, zgadnij liczbę),
+- reaguje na to, co robisz (edytor, gra, YouTube, muzyka…), patrzy w stronę aktywnego okna i siada na jego krawędzi,
+- można ją przeciągnąć, rzucić i potrząsnąć; nudzi się i zasypia, rano wita, w nocy ziewa i każe iść spać,
+- tryb skupienia 25/50 min i przypomnienia (przerwa, sen, własne),
+- stroje do wyboru (motywy Claude, ChatGPT, Gemini, DeepSeek, Qwen, Grok i inne), przy zmianie przebiera się z obrotem.
 
 ![Przebieranie](docs/img/przebieranie.png)
 
 ## Instalacja
 
-Najprościej powiedz swojemu Claude Code:
-
-> Pobierz i zainstaluj Miu z https://github.com/r1vkus/miu
-
-Albo ręcznie, w PowerShellu:
+W PowerShellu:
 
 ```powershell
 git clone https://github.com/r1vkus/miu "$env:USERPROFILE\miu"
@@ -26,39 +22,27 @@ cd "$env:USERPROFILE\miu"
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-Instalator pobiera gotowy program (ok. 40 MB, z zakładki Releases tego repo) i instaluje plugin `miu` do Claude Code
-(hooki + skill do zmiany jej charakteru i tekstów). Robi też skróty na pulpicie i w Start, a potem ją odpala.
-Reaguje w **nowych** sesjach Claude Code.
+Instalator pobiera gotowy program (ok. 40 MB, z zakładki Releases tego repo), robi skróty „Miu” na pulpicie i w Start,
+a potem ją odpala. Wymagania: Windows 10/11.
 
-Wymagania: Windows 10/11 i Claude Code. Opcjonalnie Node.js (skill `miu`: „powiedz Miu, żeby…”, zmiana tekstów na żywo)
-i Python (integracja z T3 Code: postać zależna od otwartego czatu).
+Prawy klik na niej albo ikona w zasobniku = menu i ustawienia. Start z Windows włączysz w Ustawienia → Zachowanie.
 
-## Gdzie stoi
+Zużycie w spoczynku: ok. 25 MB RAM i ok. 0,3% CPU. Na pełnym ekranie i przy grach sama się chowa i nie kradnie fokusu.
 
-Plugin sam ją odpala przy pierwszym prompcie, skrót „Miu” jest tylko do ręcznego włączenia. Prawy klik na niej otwiera
-menu, a w nim „Miejsce”:
+## Rozmowa z AI (opcja)
 
-- **W czacie**: widać ją tylko w oknie z Claude, działa najwyżej w 30 FPS i po 10 minutach ciszy sama się wyłącza.
-- **Wszędzie**: stoi tam, gdzie ją postawisz, z ikonką w zasobniku i pełną płynnością.
-
-Zużycie w spoczynku: ok. 25 MB RAM i ok. 0,3% CPU. Na pełnym ekranie (gry, filmy) sama się chowa i nie kradnie fokusu.
+Bez niczego rozmawia gotowymi dialogami. Jeśli chcesz, żeby odpowiadała na to, co wpiszesz, wrzuć do `data\ai\`
+[llama.cpp](https://github.com/ggml-org/llama.cpp) (`llama\llama-server.exe`) i model `model.gguf` (np. mała Gemma).
+Działa w całości na twoim komputerze, bez internetu i bez limitów.
 
 ## Kreska
 
 Czarną anime-kreskę wyłączysz w Wygląd → „Czarny kontur jak w anime”.
 
-## Claude pisze w jej stylu (opcja)
-
-W ustawieniach → Osobowość możesz włączyć „Claude pisze w stylu Miu”. Wtedy Claude odpisuje tonem wybranego charakteru
-(Słodka = ciepło i z otuchą, Rzeczowa = krótko, Psotna = z humorem). Treść, kod i poprawność się nie zmieniają.
-**Uwaga: zużywa tokeny.** Wtyczka dopisuje do każdej twojej wiadomości krótką instrukcję (ok. 60 tokenów), więc limit
-schodzi trochę szybciej. Domyślnie wyłączone.
-
 ## Prywatność
 
-Zero internetu i zero telemetrii. Hook wysyła do niej przez localhost tylko typ zdarzenia, nazwę narzędzia i nazwę
-folderu projektu. Treść promptów i kodu nigdy nie opuszcza hooka. Hook kończy się w < 150 ms i zawsze kończy się sukcesem,
-więc gdy Miu jest wyłączona, Claude Code działa normalnie.
+Zero internetu i zero telemetrii. Apka wie tylko, jakiego rodzaju program masz na wierzchu (np. „edytor”, „gra”),
+nigdy tytułów okien. Rozmowa zostaje na dysku, „Zapomnij” ją kasuje.
 
 ## Odinstalowanie
 

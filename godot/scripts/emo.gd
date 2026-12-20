@@ -91,6 +91,12 @@ static func get_def(name: String) -> Dictionary:
 			return {"pose": arms(SHY, SHY, {"head_r": 9.0, "head_p": 4.0, "l_curl": 0.6, "r_curl": 0.6, "look_w": 0.0}), "face": "bliss", "gesture": "pet"}
 		"drag":
 			return {"pose": arms(FLAIL, FLAIL, {"legs_swing": 0.45, "head_p": -4.0, "l_curl": 0.2, "r_curl": 0.2, "breath": 0.5}), "face": "excited", "gesture": "flail", "stiff": 18.0}
+		"sad":
+			return {"pose": arms([v(0.2, -1, 0.3), v(-0.5, 0.42, 0.62)], [v(0.2, -1, 0.3), v(-0.5, 0.42, 0.62)], {"l_curl": 0.85, "r_curl": 0.85, "head_p": 13.0, "head_r": 7.0, "lean": 4.0, "toe_in": 12.0, "l_sh": 3.0, "r_sh": 3.0, "look_w": 0.0}), "face": "sad", "look": Vector2(0.1, 0.35), "stiff": 8.0}
+		"uwu":    # both hands on her cheeks
+			return {"pose": arms(CHEEK, CHEEK, {"l_curl": 0.35, "r_curl": 0.35, "head_r": 9.0, "head_p": 2.0, "toe_in": 10.0, "look_w": 0.0}), "face": "uwu"}
+		"lap":    # sitting, hands on her lap, shy
+			return {"pose": arms(SHY, SHY, {"head_r": 8.0, "head_p": 4.0, "toe_in": 9.0, "l_curl": 0.5, "r_curl": 0.5}), "face": "shy"}
 		# --- sitting on a window edge
 		"peek":   # leans over the edge, looks down at what you're doing
 			return {"pose": arms(EDGE, EDGE, {"lean": 13.0, "head_p": 20.0, "l_curl": 0.7, "r_curl": 0.7}), "face": "huh", "look": Vector2(0.0, -0.8)}

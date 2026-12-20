@@ -18,6 +18,8 @@ const EXPR := {
 	"read": {"BRW_Surprised": 0.15, "EYE_Angry": 0.12, "MTH_Close": 0.4},
 	"hope": {"BRW_Sorrow": 0.55, "EYE_Spread": 0.15, "MTH_Small": 0.55},
 	"worried": {"BRW_Sorrow": 0.85, "EYE_Sorrow": 0.35, "MTH_Sorrow": 0.6},
+	"sad": {"BRW_Sorrow": 1.0, "EYE_Sorrow": 0.75, "MTH_Sorrow": 0.75},
+	"uwu": {"EYE_Joy": 1.0, "BRW_Joy": 0.6, "MTH_Small": 0.35, "MTH_Fun": 0.35},
 	"stress": {"BRW_Sorrow": 1.0, "EYE_Surprised": 0.45, "MTH_Sorrow": 0.5, "MTH_A": 0.3},
 	"panic": {"BRW_Sorrow": 1.0, "EYE_Surprised": 0.9, "MTH_Surprised": 0.7, "EYE_Spread": 0.3},
 	"surprised": {"BRW_Surprised": 1.0, "EYE_Surprised": 1.0, "MTH_Surprised": 0.65},

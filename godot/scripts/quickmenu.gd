@@ -69,9 +69,9 @@ func _process(dt: float) -> void:
 	for c in live: c.call()
 	if _sig() != sig: _rebuild()
 
-# layout changes only when sessions or focus mode come and go
+# layout changes only when the look or focus mode come and go
 func _sig() -> String:
-	return str(app.duet.lines().size()) + str(app.duet.paired) + app.eff_provider() + str(app.brain.focus_until > app.brain.now) + str(app.settings.gdzie)
+	return app.eff_provider() + str(app.brain.focus_until > app.brain.now)
 
 # ---------------------------------------------------------------- look
 func _box(c: Color, r := 8, border := Color(0, 0, 0, 0), bw := 0) -> StyleBoxFlat:
@@ -198,12 +198,9 @@ func _rebuild() -> void:
 	var hh := HBoxContainer.new(); hh.add_theme_constant_override("separation", 10); hm.add_child(hh)
 	var av := TextureRect.new(); av.texture = Icons.avatar(app.eff_provider()); av.custom_minimum_size = Vector2(34, 34); av.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	av.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; av.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; hh.add_child(av)
-	if app.duet.paired:
-		var mate := av.duplicate() as TextureRect
-		mate.texture = Icons.avatar("codex"); hh.add_child(mate)
 	var nv := VBoxContainer.new(); nv.add_theme_constant_override("separation", -1); nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hh.add_child(nv)
 	nv.alignment = BoxContainer.ALIGNMENT_CENTER
-	nv.add_child(_label("Miu + Mięta" if app.duet.paired else ("Mięta" if app.eff_provider() == "codex" else app.nick), 14, TXT, 600))
+	nv.add_child(_label("Mięta" if app.eff_provider() == "codex" else app.nick, 14, TXT, 600))
 	var st := _label("", 12, DIM); nv.add_child(st)
 	var dot := Panel.new(); dot.custom_minimum_size = Vector2(8, 8); dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hh.add_child(dot)
 	var dsb := StyleBoxFlat.new(); dsb.set_corner_radius_all(4); dsb.anti_aliasing = true; dot.add_theme_stylebox_override("panel", dsb)
@@ -213,19 +210,8 @@ func _rebuild() -> void:
 		st.text = ("%s %s" % [bs[1], bs[2]]) if bs[0] != "" else "wszystko spokojnie"
 		st.add_theme_color_override("font_color", accent.lightened(0.25) if bs[0] == "wait" else DIM)
 		dsb.bg_color = accent if bs[0] == "wait" else (Color("4ade80") if bs[0] != "" else FAINT))
-	# live sessions (only when there are any), click = jump to that window
-	var ses: Array = app.duet.lines()
-	if not ses.is_empty():
-		_sep()
-		for i in mini(ses.size(), 3):
-			var line := String(ses[i]); var waiting := line.begins_with("!")
-			var sb := _item(line.trim_prefix("!").trim_prefix("•").strip_edges(), "alert" if waiting else "term", func(): app.focus_claude(), false, accent.lightened(0.25) if waiting else TXT)
-			sb.add_theme_font_size_override("font_size", 12)
-			var row := i
-			live.append(func():
-				var current: Array = app.duet.lines()
-				if row < current.size(): sb.text = String(current[row]).substr(1).strip_edges())
 	_sep()
+	_item("Pogadaj", "heart", func(): _close_now(); app.open_chat())
 	_item("Ustawienia", "panel", func(): _close_now(); app.open_panel())
 	var ft := _item("Skupienie", "focus", func():
 		if b.focus_until > b.now: b.stop_focus()
@@ -242,13 +228,10 @@ func _rebuild() -> void:
 	_sep()
 	_switch_row("Dymki", "bubble", "quiet", true)
 	_switch_row("Dźwięki", "sound", "sound")
-	_segmented("Miejsce", "pin", [["czat", "W czacie"], ["wszedzie", "Wszędzie"]], func() -> String: return "czat" if app.duet.chat_mode() else "wszedzie",
-		func(k: String): app.apply_set("gdzie", k))
 	_sep()
 	var hb := _item("Schowaj" if not app.settings.hidden else "Pokaż", "eyeoff" if not app.settings.hidden else "eye", func(): app.toggle_hidden(), false, TXT)
-	hb.tooltip_text = "Wróci, gdy klikniesz skrót Miu" if app.plugin else "Wróci po kliknięciu ikony w zasobniku"
-	var q := _item("Wyjście", "power", func(): app.quit_app(), false, DANGER)
-	if app.plugin: q.tooltip_text = "Wyłącza ją do jutra. Wcześniej wróci po kliknięciu skrótu Miu."
+	hb.tooltip_text = "Wróci po kliknięciu ikony w zasobniku"
+	_item("Wyjście", "power", func(): app.quit_app(), false, DANGER)
 	for c in live: c.call()
 	child_controls_changed()
 	reset_size.call_deferred()
@@ -269,8 +252,6 @@ func _place() -> void:
 	for i in DisplayServer.get_screen_count():
 		if DisplayServer.screen_get_usable_rect(i).grow(60).has_point(want_at): r = DisplayServer.screen_get_usable_rect(i); break
 	if r.size == Vector2i.ZERO: r = DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
-	if app.plugin and app.docked() and app.dock_rect().size.x > s.x + 16 and app.dock_rect().size.y > s.y + 16:
-		r = Rect2i(app.dock_rect()).grow(-8)                  # plugin: the menu stays in the Claude window too
 	var x := avoid.end.x - 6 if r.end.x - avoid.end.x >= s.x or r.end.x - avoid.end.x > avoid.position.x - r.position.x else avoid.position.x - s.x + 6
 	if avoid.size == Vector2i.ZERO: x = want_at.x - s.x / 2
 	position = Vector2i(clampi(x, r.position.x, r.end.x - s.x), clampi(want_at.y - 40, r.position.y, r.end.y - s.y))

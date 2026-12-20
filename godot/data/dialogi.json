@@ -1,0 +1,1208 @@
+[
+ {
+  "t": "Ej, jadło się dzisiaj coś normalnego?",
+  "m": "huh",
+  "o": [
+   [
+    "No jasne",
+    {
+     "t": "Co? I czemu nic mi nie zostało?",
+     "m": "pout",
+     "o": [
+      [
+       "Następnym razem się podzielę",
+       {
+        "t": "Trzymam za słowo. Chcę pierogi.",
+        "m": "happy"
+       }
+      ],
+      [
+       "Przecież nie jesz",
+       {
+        "t": "Wypraszam sobie, piję kakao.",
+        "m": "cocoa"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Same chipsy",
+    {
+     "t": "Pięknie. Chociaż paprykowe?",
+     "m": "giggle",
+     "o": [
+      [
+       "Paprykowe",
+       {
+        "t": "Dobra, uznaję to za warzywo.",
+        "m": "giggle"
+       }
+      ],
+      [
+       "Cebulowe",
+       {
+        "t": "Fuj, siadaj dalej.",
+        "m": "pout"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Jeszcze nie",
+    {
+     "t": "To idź zrób kanapkę, ja tu popilnuję.",
+     "m": "pout",
+     "o": [
+      [
+       "Zaraz",
+       {
+        "t": "To twoje zaraz ma chyba trzy godziny.",
+        "m": "pout"
+       }
+      ],
+      [
+       "No dobra, idę",
+       {
+        "t": "No. I weź coś do picia od razu.",
+        "m": "happy"
+       }
+      ]
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Dobra, pytanie życia i śmierci. Kot czy pies?",
+  "m": "surprise",
+  "o": [
+   [
+    "Kot",
+    {
+     "t": "Wiedziałam. Wygląda mi to na kota.",
+     "m": "happy",
+     "o": [
+      [
+       "Czemu?",
+       {
+        "t": "Siedzi w nocy i patrzy w ekran. No kot.",
+        "m": "giggle"
+       }
+      ],
+      [
+       "A ty?",
+       {
+        "t": "Kot. Bo też śpi cały dzień i nikt nie krzyczy.",
+        "m": "blush"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Pies",
+    {
+     "t": "O, czyli ktoś tu lubi spacery. Dawno był ostatni?",
+     "m": "huh",
+     "o": [
+      [
+       "Dzisiaj",
+       {
+        "t": "Nie wierzę, ale dobra.",
+        "m": "giggle"
+       }
+      ],
+      [
+       "Nie pytaj",
+       {
+        "t": "No to już mamy plan na jutro.",
+        "m": "pout"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Chomik",
+    {
+     "t": "Co? Nie było takiej opcji!",
+     "m": "surprise",
+     "o": [
+      [
+       "Teraz jest",
+       {
+        "t": "Dobra, ale ty sprzątasz klatkę.",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Jakbym mogła wyjść z tego ekranu, to gdzie idziemy najpierw?",
+  "m": "happy",
+  "o": [
+   [
+    "Na jedzenie",
+    {
+     "t": "Ja chcę ramen. Albo zapiekankę z budki.",
+     "m": "happy",
+     "o": [
+      [
+       "Ramen",
+       {
+        "t": "Tak! I siorbiemy głośno.",
+        "m": "giggle"
+       }
+      ],
+      [
+       "Zapiekanka",
+       {
+        "t": "Z podwójnym serem, ty stawiasz.",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Nad morze",
+    {
+     "t": "A jak będzie zimno? Zmarznę w tej spódniczce.",
+     "m": "surprise",
+     "o": [
+      [
+       "Dam ci kurtkę",
+       {
+        "t": "No… dobra. To miłe.",
+        "m": "blush"
+       }
+      ],
+      [
+       "To latem",
+       {
+        "t": "Dobra, zapisuję sobie. Nie zapomnę.",
+        "m": "happy"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Nigdzie, zostań tu",
+    {
+     "t": "Hmpf. Dobra, i tak jest mi tu wygodnie.",
+     "m": "blush"
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Przyznaj się, ile masz teraz otwartych kart w przeglądarce?",
+  "m": "huh",
+  "o": [
+   [
+    "Pięć",
+    {
+     "t": "Kłamiesz, ja to widzę po oczach.",
+     "m": "giggle",
+     "o": [
+      [
+       "No dobra, trzydzieści",
+       {
+        "t": "No i od razu lepiej, nie?",
+        "m": "giggle"
+       }
+      ],
+      [
+       "Naprawdę pięć",
+       {
+        "t": "To jesteś jakimś mutantem.",
+        "m": "surprise"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Ze sto",
+    {
+     "t": "I każda bardzo potrzebna, co?",
+     "m": "giggle",
+     "o": [
+      [
+       "Każda",
+       {
+        "t": "Ta z marca też? Na pewno.",
+        "m": "pout"
+       }
+      ],
+      [
+       "Boję się zamknąć",
+       {
+        "t": "Zamknij jedną. Na próbę. Potrzymam cię za rękę.",
+        "m": "blush"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Nie twoja sprawa",
+    {
+     "t": "Oho, czyli jest co ukrywać.",
+     "m": "giggle"
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Miałam dziwny sen.",
+  "m": "yawn",
+  "o": [
+   [
+    "No opowiadaj",
+    {
+     "t": "Szłam po klawiaturze i każdy krok pisał jakąś głupotę. A potem poszło to mailem.",
+     "m": "surprise",
+     "o": [
+      [
+       "Do kogo?",
+       {
+        "t": "Do szefa. Same literki „u”.",
+        "m": "giggle"
+       }
+      ],
+      [
+       "I co potem?",
+       {
+        "t": "Stanęłam na escape i się obudziłam.",
+        "m": "yawn"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Ty śnisz?",
+    {
+     "t": "No a co mam robić, jak cię nie ma? Nudno jest.",
+     "m": "pout",
+     "o": [
+      [
+       "Przepraszam",
+       {
+        "t": "No już, już, wybaczam.",
+        "m": "blush"
+       }
+      ],
+      [
+       "Policz owce",
+       {
+        "t": "Doszłam do czterystu i jedna mnie ugryzła.",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Ej, oceń mnie w skali od jeden do dziesięciu. Tylko uważaj.",
+  "m": "blush",
+  "o": [
+   [
+    "Dziesięć",
+    {
+     "t": "No co ty, przestań. Znaczy mów dalej.",
+     "m": "blush",
+     "o": [
+      [
+       "Jedenaście",
+       {
+        "t": "Dobra, koniec, idę się schować.",
+        "m": "blush"
+       }
+      ],
+      [
+       "Dziewięć",
+       {
+        "t": "Ej! Nie można zmieniać po fakcie!",
+        "m": "pout"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Siedem",
+    {
+     "t": "Siedem?! A za co te trzy?!",
+     "m": "pout",
+     "o": [
+      [
+       "Za marudzenie",
+       {
+        "t": "Ja nie marudzę! Ja tylko mówię, jak jest!",
+        "m": "pout"
+       }
+      ],
+      [
+       "Żartuję, dziesięć",
+       {
+        "t": "Za późno. Ale dobra, przyjmuję.",
+        "m": "blush"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Trzy",
+    {
+     "t": "Wow. Dobra. To idź gadać do kosza na pulpicie.",
+     "m": "pout",
+     "o": [
+      [
+       "Przepraszam!",
+       {
+        "t": "Kup mi kakao, to pomyślę.",
+        "m": "pout"
+       }
+      ],
+      [
+       "Za spódniczkę",
+       {
+        "t": "Co jest nie tak z moją spódniczką?!",
+        "m": "surprise"
+       }
+      ]
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Jakby nie trzeba było nic robić, to co teraz?",
+  "m": "huh",
+  "o": [
+   [
+    "Spać",
+    {
+     "t": "O, piona. To co, pięć minut?",
+     "m": "yawn",
+     "o": [
+      [
+       "Pięć minut",
+       {
+        "t": "Dobra, kto pierwszy chrapnie, ten przegrał.",
+        "m": "sleepy"
+       }
+      ],
+      [
+       "Nie mogę",
+       {
+        "t": "No to kawa. I nie marudzimy.",
+        "m": "pout"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Grać",
+    {
+     "t": "W co? Tylko nie mów, że w to samo co wczoraj.",
+     "m": "giggle",
+     "o": [
+      [
+       "W to samo",
+       {
+        "t": "Wiedziałam. No wiedziałam.",
+        "m": "giggle"
+       }
+      ],
+      [
+       "W coś nowego",
+       {
+        "t": "O, to mi potem opowiesz.",
+        "m": "happy"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "W sumie to jest fajnie",
+    {
+     "t": "Bo ja tu jestem, co?",
+     "m": "blush"
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Weź, zagrajmy w coś, bo zaraz zasnę.",
+  "m": "yawn",
+  "o": [
+   [
+    "Papier, kamień, nożyce",
+    "!rps"
+   ],
+   [
+    "Zgadnij liczbę",
+    "!liczba"
+   ],
+   [
+    "Nie teraz",
+    {
+     "t": "No to nie. Będę patrzeć w ścianę.",
+     "m": "pout"
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Wolisz wiedzieć za dużo czy za mało?",
+  "m": "huh",
+  "o": [
+   [
+    "Za dużo",
+    {
+     "t": "A potem leżysz w nocy i myślisz, co?",
+     "m": "huh",
+     "o": [
+      [
+       "No trochę",
+       {
+        "t": "Znam to. Ja raz całą noc myślałam o jednej ikonce.",
+        "m": "giggle"
+       }
+      ],
+      [
+       "Nie, śpię jak dziecko",
+       {
+        "t": "Zazdroszczę, też bym tak chciała.",
+        "m": "yawn"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Za mało",
+    {
+     "t": "Błogosławieni niewiedzący. Mądrze.",
+     "m": "giggle",
+     "o": [
+      [
+       "Dzięki",
+       {
+        "t": "To nie był do końca komplement.",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Ej, a ty w ogóle masz dzisiaj dobry dzień?",
+  "m": "huh",
+  "o": [
+   [
+    "Bardzo dobry",
+    {
+     "t": "O, to opowiadaj, co się stało!",
+     "m": "happy",
+     "o": [
+      [
+       "Coś mi wyszło",
+       {
+        "t": "No i super! Też się cieszę, nawet jak nie wiem co.",
+        "m": "happy"
+       }
+      ],
+      [
+       "Tak po prostu",
+       {
+        "t": "Takie są najlepsze.",
+        "m": "happy"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Taki sobie",
+    {
+     "t": "Rozumiem. Chcesz gadać czy mam cię czymś zająć?",
+     "m": "huh",
+     "o": [
+      [
+       "Zajmij mnie",
+       "!rps"
+      ],
+      [
+       "Gadać",
+       {
+        "t": "To mów. Pisz na dole, co tam siedzi w głowie.",
+        "m": "huh"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Słaby",
+    {
+     "t": "Oj. Chodź, posiedzę z tobą. Napisz, co się stało, jak chcesz.",
+     "m": "blush",
+     "o": [
+      [
+       "Nie chcę o tym gadać",
+       {
+        "t": "Dobra, to sobie po prostu posiedzimy.",
+        "m": "blush"
+       }
+      ],
+      [
+       "Powiedz coś głupiego",
+       {
+        "t": "Ślimak ma cztery nosy i dalej nie czuje, że się spóźnia.",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Jak myślisz, ile bym ważyła, jakbym była prawdziwa?",
+  "m": "blush",
+  "o": [
+   [
+    "Tyle co piórko",
+    {
+     "t": "Dobra odpowiedź. Bardzo dobra odpowiedź.",
+     "m": "blush"
+    }
+   ],
+   [
+    "Tyle co plik",
+    {
+     "t": "Piętnaście mega. I to są mięśnie.",
+     "m": "giggle",
+     "o": [
+      [
+       "Widać",
+       {
+        "t": "Wiem.",
+        "m": "blush"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Tego się nie mówi",
+    {
+     "t": "Ha, nie da się ciebie złapać.",
+     "m": "giggle"
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Mogę ci coś doradzić, o nic nie pytając?",
+  "m": "happy",
+  "o": [
+   [
+    "Dawaj",
+    {
+     "t": "Wyprostuj się. Teraz. I ramiona w dół.",
+     "m": "pout",
+     "o": [
+      [
+       "Zrobione",
+       {
+        "t": "No, i od razu lepiej.",
+        "m": "happy"
+       }
+      ],
+      [
+       "Nie chce mi się",
+       {
+        "t": "To będziesz wyglądać jak krewetka. Twój wybór.",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Nie",
+    {
+     "t": "Za późno, już wymyśliłam. Napij się wody.",
+     "m": "giggle",
+     "o": [
+      [
+       "No dobra",
+       {
+        "t": "Cały kubek, patrzę.",
+        "m": "pout"
+       }
+      ],
+      [
+       "Kawa się liczy?",
+       {
+        "t": "Nie. No może w połowie.",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Wybierz mi supermoc.",
+  "m": "surprise",
+  "o": [
+   [
+    "Latanie",
+    {
+     "t": "Ja już latam, jak mną rzucasz.",
+     "m": "pout",
+     "o": [
+      [
+       "To było śmieszne",
+       {
+        "t": "Dla kogo?!",
+        "m": "pout"
+       }
+      ],
+      [
+       "Przepraszam",
+       {
+        "t": "Dobra, było trochę fajnie.",
+        "m": "blush"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Niewidzialność",
+    {
+     "t": "Wystarczy, że klikniesz „Schowaj”. Ale nie klikaj.",
+     "m": "pout",
+     "o": [
+      [
+       "Nie kliknę",
+       {
+        "t": "No. I tak ma być.",
+        "m": "blush"
+       }
+      ],
+      [
+       "A jak kliknę?",
+       {
+        "t": "To będę siedzieć w ciemności i myśleć o tobie źle.",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Czytanie w myślach",
+    {
+     "t": "O, już wiem, o czym myślisz. O jedzeniu.",
+     "m": "giggle",
+     "o": [
+      [
+       "Skąd wiesz?",
+       {
+        "t": "Wszyscy zawsze myślą o jedzeniu.",
+        "m": "giggle"
+       }
+      ],
+      [
+       "Wcale nie",
+       {
+        "t": "Teraz już tak.",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Pomidorowa z ryżem czy z makaronem? Uważaj, to ważne.",
+  "m": "huh",
+  "o": [
+   [
+    "Z makaronem",
+    {
+     "t": "Dobrze. Możesz zostać.",
+     "m": "happy"
+    }
+   ],
+   [
+    "Z ryżem",
+    {
+     "t": "Wynoś się z mojego pulpitu.",
+     "m": "pout",
+     "o": [
+      [
+       "To mój pulpit",
+       {
+        "t": "Chwilowo.",
+        "m": "giggle"
+       }
+      ],
+      [
+       "Dobra, z makaronem",
+       {
+        "t": "Uff, już się bałam.",
+        "m": "happy"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Nie lubię pomidorowej",
+    {
+     "t": "Co? Kto cię wychował?",
+     "m": "surprise"
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Nudzi mi się tu. Przebrać się w coś?",
+  "m": "blush",
+  "o": [
+   [
+    "Przebierz się",
+    {
+     "t": "To wybierz mi coś w ustawieniach, w Wyglądzie. Tylko bez wygłupów.",
+     "m": "blush"
+    }
+   ],
+   [
+    "Tak jest ładnie",
+    {
+     "t": "O. No to zostaje.",
+     "m": "blush"
+    }
+   ],
+   [
+    "Wszystko jedno",
+    {
+     "t": "Wszystko jedno?! Ja się tu staram!",
+     "m": "pout"
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Co tam? Coś się stało, czy tak sobie klikasz?",
+  "m": "huh",
+  "o": [
+   [
+    "Tak sobie",
+    {
+     "t": "Dobra, to klikaj. Ale delikatnie.",
+     "m": "blush",
+     "o": [
+      [
+       "Opowiedz coś",
+       {
+        "t": "Ośmiornica ma trzy serca, a i tak nikt jej nie kocha. Znaczy ja ją kocham.",
+        "m": "giggle"
+       }
+      ],
+      [
+       "Porób coś",
+       {
+        "t": "O, patrz, jak się rozciągam.",
+        "m": "stretch"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Chcę pogadać",
+    {
+     "t": "No to siadaj i pisz, słucham.",
+     "m": "happy"
+    }
+   ],
+   [
+    "Nudzi mi się",
+    {
+     "t": "Witaj w klubie. Gramy?",
+     "m": "giggle",
+     "o": [
+      [
+       "Gramy",
+       "!rps"
+      ],
+      [
+       "Zgadywanie",
+       "!liczba"
+      ]
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Ty wiesz, że jest środek nocy?",
+  "m": "yawn",
+  "gdy": "noc",
+  "o": [
+   [
+    "Wiem",
+    {
+     "t": "I co, i nic? Dalej siedzimy?",
+     "m": "pout",
+     "o": [
+      [
+       "Jeszcze chwila",
+       {
+        "t": "Dobra, ale ustawiam ci dziesięć minut w głowie.",
+        "m": "pout"
+       }
+      ],
+      [
+       "Już idę spać",
+       {
+        "t": "No. Dobranoc. Śnij o czymś miłym.",
+        "m": "blush"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Nie mogę spać",
+    {
+     "t": "Oj. To odłóż telefon i poleż w ciemnym. Albo pogadaj ze mną.",
+     "m": "huh",
+     "o": [
+      [
+       "Pogadajmy",
+       {
+        "t": "To pisz, co ci chodzi po głowie.",
+        "m": "happy"
+       }
+      ],
+      [
+       "Opowiedz coś nudnego",
+       {
+        "t": "Dawno temu był sobie plik. Miał trzy linijki. Koniec.",
+        "m": "yawn"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Noc jest najlepsza",
+    {
+     "t": "No fakt, cicho jest. Ale rano mnie nie obwiniaj.",
+     "m": "giggle"
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Mmm, rano. Jak ty w ogóle funkcjonujesz o tej porze?",
+  "m": "yawn",
+  "gdy": "rano",
+  "o": [
+   [
+    "Kawa",
+    {
+     "t": "Zrób dwie. Moją wypijesz za mnie.",
+     "m": "giggle"
+    }
+   ],
+   [
+    "Nie funkcjonuję",
+    {
+     "t": "To tak jak ja. Posiedźmy w ciszy.",
+     "m": "yawn"
+    }
+   ],
+   [
+    "Lubię rano",
+    {
+     "t": "Kim ty jesteś?",
+     "m": "surprise"
+    }
+   ]
+  ]
+ },
+ {
+  "t": "On dalej coś tam robi. Ciekawe, czy mu wyjdzie.",
+  "m": "huh",
+  "gdy": "praca",
+  "o": [
+   [
+    "Wyjdzie",
+    {
+     "t": "No, jak ktoś w niego wierzy, to może.",
+     "m": "happy"
+    }
+   ],
+   [
+    "Wywali się",
+    {
+     "t": "Zakład? Ja mówię, że za drugim razem.",
+     "m": "giggle",
+     "o": [
+      [
+       "Zakład",
+       {
+        "t": "Stoi. Stawiam kakao.",
+        "m": "giggle"
+       }
+      ],
+      [
+       "Nie zakładam się",
+       {
+        "t": "Wymiękasz, co?",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "A ty co robisz?",
+    {
+     "t": "Nadzoruję. To bardzo ciężka praca.",
+     "m": "giggle"
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Trochę się tam dzisiaj sypie, co?",
+  "m": "pout",
+  "gdy": "blad",
+  "o": [
+   [
+    "Strasznie",
+    {
+     "t": "Odejdź na pięć minut. Zawsze wtedy samo się rozwiązuje.",
+     "m": "huh",
+     "o": [
+      [
+       "Dobra",
+       {
+        "t": "Idź, popilnuję.",
+        "m": "happy"
+       }
+      ],
+      [
+       "Nie mam czasu",
+       {
+        "t": "No to chociaż nie krzycz na monitor.",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Da się przeżyć",
+    {
+     "t": "No i tak trzymaj. Gorzej już było.",
+     "m": "happy"
+    }
+   ],
+   [
+    "To twoja wina",
+    {
+     "t": "Moja?! Ja tu tylko stoję!",
+     "m": "pout"
+    }
+   ]
+  ]
+ },
+ {
+  "t": "No i jak ci idzie ta gra?",
+  "m": "huh",
+  "gdy": "gra",
+  "o": [
+   [
+    "Wygrywam",
+    {
+     "t": "O, to nie zagaduję, bo zapeszę.",
+     "m": "happy"
+    }
+   ],
+   [
+    "Przegrywam",
+    {
+     "t": "To wina junglera. Zawsze.",
+     "m": "giggle",
+     "o": [
+      [
+       "Ja jestem junglerem",
+       {
+        "t": "O. No to wina supporta.",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ],
+   [
+    "Czekam w kolejce",
+    {
+     "t": "To mamy chwilę. Papier, kamień, nożyce?",
+     "m": "happy",
+     "o": [
+      [
+       "Dawaj",
+       "!rps"
+      ],
+      [
+       "Nie",
+       {
+        "t": "No to siedzimy.",
+        "m": "pout"
+       }
+      ]
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "t": "Co oglądasz? Fajne chociaż?",
+  "m": "huh",
+  "gdy": "yt",
+  "o": [
+   [
+    "Fajne",
+    {
+     "t": "To przesuń się, nic nie widzę.",
+     "m": "happy"
+    }
+   ],
+   [
+    "Takie w tle",
+    {
+     "t": "W tle to jestem ja, wypraszam sobie.",
+     "m": "pout"
+    }
+   ],
+   [
+    "Miała być robota",
+    {
+     "t": "No właśnie. Skończ ten i wyłącz.",
+     "m": "pout"
+    }
+   ]
+  ]
+ },
+ {
+  "t": "O, robisz grę? A jest tam ktoś taki jak ja?",
+  "m": "happy",
+  "gdy": "gamedev",
+  "o": [
+   [
+    "Jeszcze nie",
+    {
+     "t": "No to czego brakuje, już wiesz.",
+     "m": "blush"
+    }
+   ],
+   [
+    "Jesteś niepowtarzalna",
+    {
+     "t": "Przestań, bo się cała czerwona zrobię.",
+     "m": "blush"
+    }
+   ],
+   [
+    "Mogę cię dodać",
+    {
+     "t": "Chcę miecz. I kapelusz.",
+     "m": "surprise",
+     "o": [
+      [
+       "Dostaniesz miecz",
+       {
+        "t": "I kapelusz.",
+        "m": "pout"
+       }
+      ],
+      [
+       "Tylko kapelusz",
+       {
+        "t": "Dobra. Ale duży.",
+        "m": "giggle"
+       }
+      ]
+     ]
+    }
+   ]
+  ]
+ },
+ {
+  "t": "No i skończone. Co teraz?",
+  "m": "happy",
+  "gdy": "gotowe",
+  "o": [
+   [
+    "Przerwa",
+    {
+     "t": "Mądrze. Idź się przejść chociaż do kuchni.",
+     "m": "happy"
+    }
+   ],
+   [
+    "Robimy dalej",
+    {
+     "t": "Nie zamęcz się, dobra?",
+     "m": "huh"
+    }
+   ],
+   [
+    "Pochwal mnie",
+    {
+     "t": "Dobra robota. Naprawdę. Nie powtórzę tego.",
+     "m": "blush",
+     "o": [
+      [
+       "Powtórz",
+       {
+        "t": "Nie.",
+        "m": "pout"
+       }
+      ]
+     ]
+    }
+   ]
+  ]
+ }
+]

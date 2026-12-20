@@ -1,6 +1,6 @@
-# Status badge under/next to Iskra: what Claude is doing right now, readable even with speech bubbles off.
-#   working: clock + project + mm:ss of the current turn   waiting: pulsing "!" + project   done: check + project + took mm:ss
-#   focus mode: target + remaining mm:ss.  "+N" = more Claude sessions active.  Drawn in BASE units in the screen viewport.
+# Status badge under/next to Iskra: focus mode or the next reminder, readable even with speech bubbles off.
+#   focus mode: target + remaining mm:ss; a reminder due within 10 min: its text + mm:ss.
+#   (the working/waiting/done looks are left from the Claude Code days and unused now.)  Drawn in BASE units in the screen viewport.
 class_name Badge
 extends Node2D
 

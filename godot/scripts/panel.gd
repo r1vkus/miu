@@ -1,6 +1,6 @@
 # "Panel Iskry": a normal window with everything you can change - AI model look, appearance, personality,
-# behaviour, reminders, today's stats. Every control writes through main.apply_set (the same path Claude uses
-# over UDP), so the panel, the tray menu and `tools/iskra.js` always agree.
+# behaviour, reminders, today's stats. Every control writes through main.apply_set (the same path
+# `tools/iskra.js` uses over UDP), so the panel, the tray menu and `tools/iskra.js` always agree.
 class_name IskraPanel
 extends Window
 
@@ -35,7 +35,7 @@ const PRESETS := [
 const MODELS := [["", "Auto", ""], ["claude", "Claude", ""], ["codex", "ChatGPT", ""], ["gemini", "Gemini", ""],
 	["deepseek", "DeepSeek", ""], ["qwen", "Qwen", ""], ["grok", "Grok", ""], ["inny", "Inny (Kimi, GLM…)", ""]]   # no colours here: each look is a surprise
 const MODEL_NAMES := {"claude": "Claude", "codex": "ChatGPT / Codex", "gemini": "Gemini", "deepseek": "DeepSeek", "qwen": "Qwen", "grok": "Grok", "inny": "Inny model"}
-const TALK := ["Cicha: bez dymków, sama mimika i plakietka", "Rzadko: tylko ważne rzeczy (gotowe, czeka, błąd)", "Normalnie", "Gaduła: częściej zagaduje"]
+const TALK := ["Cicha: bez dymków, sama mimika", "Rzadko: tylko ważne rzeczy (przypomnienia, skupienie)", "Normalnie", "Gaduła: częściej zagaduje"]
 
 func _ready() -> void:
 	title = app.nick + " – panel"
@@ -168,11 +168,10 @@ func _toggle(parent: Control, t: String, desc: String, key: String) -> void:
 	var sw := QuickMenu.Switch.new(); sw.accent = accent; sw.position = Vector2(2, 1.5); cb.add_child(sw)
 	cb.toggled.connect(func(on: bool): sw.on = on)
 	h.add_child(cb)
-	var getter := func() -> bool: return app.autostart_on() if key == "autostart" else app.duet.chat_mode() if key == "czat" else (bool(app.outfit(key)) if app.OUTFIT_KEYS.has(key) else bool(app.settings.get(key, false)))
+	var getter := func() -> bool: return app.autostart_on() if key == "autostart" else (bool(app.outfit(key)) if app.OUTFIT_KEYS.has(key) else bool(app.settings.get(key, false)))
 	cb.set_pressed_no_signal(getter.call()); sw.on = cb.button_pressed; sw.k = 1.0 if sw.on else 0.0
 	cb.toggled.connect(func(on: bool):
 		if key == "autostart": app.set_autostart(on)
-		elif key == "czat": app.apply_set("gdzie", "czat" if on else "wszedzie")
 		else: app.apply_set(key, on)
 		app.refresh_menu())
 	live.append(func(): cb.set_pressed_no_signal(getter.call()); sw.on = cb.button_pressed)
@@ -242,12 +241,12 @@ func _build() -> void:
 	cm.add_child(scroll)
 	var sm := MarginContainer.new(); sm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sm.add_theme_constant_override("margin_right", 14); scroll.add_child(sm)
 	var stack := VBoxContainer.new(); stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sm.add_child(stack)
-	_page_model(_page(stack, "model", "Model AI", "Kto teraz pracuje i jak ma przez to wyglądać."))
+	_page_model(_page(stack, "model", "Model AI", "Każdy model AI to inny wygląd Miu."))
 	_page_look(_page(stack, "look", "Wygląd", "Fryzura, kolory, dodatki, rozmiar i płynność."))
 	_page_persona(_page(stack, "persona", "Osobowość", "Charakter, gadatliwość i własne teksty."))
 	_page_behave(_page(stack, "behave", "Zachowanie", "Co robi sama z siebie. Wszystko da się wyłączyć."))
 	_page_remind(_page(stack, "remind", "Przypomnienia i skupienie", "Pilnuje czasu, a ty robisz swoje."))
-	_page_today(_page(stack, "today", "Dziś", "Co dziś zrobiliście razem z Claude'em."))
+	_page_today(_page(stack, "today", "Dziś", "Twój dzień w liczbach."))
 
 func _page(stack: Control, key: String, t: String, sub: String) -> VBoxContainer:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -266,21 +265,17 @@ func _page_model(p: VBoxContainer) -> void:
 	var c := _card(p, "Teraz")
 	var big := _label("", 20, TXT, true); c.add_child(big)
 	var info := _label("", 13, DIM, false, true); c.add_child(info)
-	var ses := _label("", 13, TXT, false, true); c.add_child(ses)
 	live.append(func():
 		var det := String(app.settings.provider)
 		var lock := String(app.settings.prov_lock)
 		big.text = String(MODEL_NAMES.get(app.eff_provider(), "Claude"))
 		big.add_theme_color_override("font_color", app.ACCENT.get(app.eff_provider(), accent).lightened(0.15))
-		info.text = ("Wybrany ręcznie. " if lock != "" else "Automatycznie z hooków. ") + "Ostatnio wykryty: " + String(MODEL_NAMES.get(det, det)) + "."
-		var lines: Array = app.brain.session_lines()
-		ses.text = "Brak aktywnych sesji Claude Code." if lines.is_empty() else "Sesje:\n" + "\n".join(lines))
-	var c2 := _card(p, "Wygląd według modelu", "Każdy model ma swoją wersję Miu. Jaką? Niespodzianka. Auto przełącza się sam.")
+		info.text = ("Wybrany ręcznie. " if lock != "" else "Automatycznie. ") + "Ostatnio wybrany: " + String(MODEL_NAMES.get(det, det)) + ".")
+	var c2 := _card(p, "Wygląd według modelu", "Każdy model ma swoją wersję Miu. Jaką? Niespodzianka. Auto = ostatnio wybrany.")
 	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); c2.add_child(g)
 	for m in MODELS:
 		var key: String = m[0]
 		_tile(g, m[1], m[2], [], func(): app.apply_set("model", key), func(): return String(app.settings.prov_lock) == key)
-	c2.add_child(_label("W trybie Auto Miu korzysta z lokalnych stanów T3 i hooków Claude Code.", 11, DIM, false, true))
 
 func _page_look(p: VBoxContainer) -> void:
 	var ck := _card(p, "Styl")
@@ -317,7 +312,6 @@ func _page_look(p: VBoxContainer) -> void:
 	_toggle(c3, "Ogon wieloryba", "Macha nim leniwie, mocniej przy przeciąganiu.", "ogon")
 	_toggle(c3, "Kocie uszka", "Strzyże nimi co jakiś czas.", "uszka")
 	_toggle(c3, "Choker z zawieszką", "Zawieszka w kolorze modelu AI.", "choker")
-	_toggle(c3, "Plakietka statusu pod stopami", "Co robi Claude, ile to trwa, czy czeka.", "plakietka")
 	var c4 := _card(p, "Rozmiar")
 	var h := HBoxContainer.new(); c4.add_child(h)
 	var sl := HSlider.new(); sl.min_value = 50; sl.max_value = 200; sl.step = 5; sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -335,10 +329,7 @@ func _page_persona(p: VBoxContainer) -> void:
 	for pr in PRESETS:
 		var k: String = pr[0]
 		_tile(c, pr[1], pr[2], [], func(): app.apply_set("osobowosc", k), func(): return String(app.settings.get("osobowosc", "iskra")) == k, 300).custom_minimum_size.y = 74
-	var cs := _card(p, "Claude też tak pisze", "Odpowiedzi Claude'a dostają ton wybranego charakteru (np. Słodka = ciepło i z otuchą). Treść, kod i poprawność bez zmian.")
-	_toggle(cs, "Claude pisze w stylu Miu", "Działa od następnej wiadomości, w Claude Code i T3.", "styl_claude")
-	cs.add_child(_label("⚠ Zużywa tokeny: wtyczka dopisuje Claude'owi do każdej twojej wiadomości krótką instrukcję (ok. 60 tokenów), więc limit schodzi trochę szybciej. Odpowiedzi mogą być odrobinę dłuższe. Domyślnie wyłączone.", 12, Color("e0a56a"), false, true))
-	var c2 := _card(p, "Gadatliwość", "Ile mówi w dymkach. Mimika, plakietka i reakcje działają zawsze.")
+	var c2 := _card(p, "Gadatliwość", "Ile mówi w dymkach. Mimika i reakcje działają zawsze.")
 	var sl := HSlider.new(); sl.min_value = 0; sl.max_value = 3; sl.step = 1; sl.tick_count = 4; sl.ticks_on_borders = true
 	sl.value = int(app.settings.gadatliwosc) if not app.settings.quiet else 0
 	c2.add_child(sl)
@@ -348,23 +339,16 @@ func _page_persona(p: VBoxContainer) -> void:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); c3.add_child(h)
 	_btn(h, "Otwórz plik z tekstami", func(): OS.shell_open(app.lines_path()))
 	_btn(h, "Wczytaj ponownie", func(): app.apply_set("reload", 1))
-	c3.add_child(_label("Najprościej: napisz do Claude'a np. „zmień Miu charakter na bardziej sarkastyczny” albo „dodaj jej tekst o kawie”. Skill iskra zrobi to za ciebie.", 12, DIM, false, true))
 
 func _page_behave(p: VBoxContainer) -> void:
-	var c := _card(p, "Agenci")
-	_toggle(c, "Mieszka w czacie", "Jak wtyczka: stoi w otwartym czacie T3 i jest jego agentem. W czacie z ChatGPT jest Mięta, z Claude'em Miu. Wyłączone = jest wszędzie, na pulpicie.", "czat")
-	_toggle(c, "Znika, gdy skończy", "Nie ma jej = agent skończył. Klik w ikonę w zasobniku woła ją z powrotem.", "znika")
-	_toggle(c, "Mówi, gdy coś skończy się w tle", "Wszędzie: wychyla się na 6 sekund z nazwą projektu. W czacie: tylko dźwięk, dymek gdy wrócisz. Nie w grach i nie na pełnym ekranie.", "powiadomienia")
-	_toggle(c, "Duet", "Tylko w trybie wszędzie: gdy pracują ChatGPT i Claude, są obie naraz.", "duet")
-	_toggle(c, "Miga oknem T3, gdy gotowe albo czeka", "Pasek zadań mruga: można wracać.", "miga")
-	_toggle(c, "Przybiega na twój ekran, gdy Claude czeka", "Tylko w trybie wszędzie. Nie przy grach.", "przybiega")
 	var c2 := _card(p, "Ekran i aplikacje")
 	_toggle(c2, "Reaguje na aplikacje", "Inaczej w Godocie, Studio, Blenderze, na YouTube… Widzi tylko kategorię okna, nie treść.", "apps")
 	_toggle(c2, "Przypomnienia o przerwie i YouTube", "Po 50 min w kreatywnej apce albo 20 min YouTube'a.", "przypomnienia")
 	_toggle(c2, "Siada na oknach", "Czasem przysiądzie na krawędzi okna i macha nogami.", "okna")
 	_toggle(c2, "Można nią rzucać", "Złap, rozpędź i puść.", "rzut")
 	var c3 := _card(p, "Inne")
-	_toggle(c3, "Dźwięki", "Dzwonek, gdy gotowe, czeka albo coś padło.", "sound")
+	_toggle(c3, "Dźwięki", "Dzwonek przy przypomnieniach i reakcjach.", "sound")
+	c3.add_child(_label("Rozmowa: klik w Miu. Odpowiada darmowe AI na tym komputerze (jeśli jest wgrane), inaczej gotowe dialogi.", 12, DIM, false, true))
 	_toggle(c3, "Uruchamiaj z Windows", "", "autostart")
 
 func _page_remind(p: VBoxContainer) -> void:
@@ -395,7 +379,6 @@ func _page_remind(p: VBoxContainer) -> void:
 	live.append(func():
 		var b = app.brain
 		fl.text = ("  zostało " + Brain._mmss(b.focus_until - b.now)) if b.focus_until > b.now else "")
-	c3.add_child(_label("Claude też umie ustawiać przypomnienia: napisz mu „przypomnij mi za 20 min o …”.", 12, DIM, false, true))
 
 func _refresh_reminders() -> void:
 	var rs: Array = app.brain.reminders()
