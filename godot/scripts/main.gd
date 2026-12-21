@@ -345,6 +345,9 @@ func start_helper() -> void:
 
 func send_dock() -> void:
 	helper_udp.put_packet("dock0".to_utf8_buffer())          # the helper's old "stick to the AI window" mode stays off
+	# 21.12: also repeat hide/show: a one-off "hide" sent before the helper was listening (game already running at start) got lost,
+	# so she stayed on screen as a frozen picture during the game
+	helper_udp.put_packet(("hide" if game_on or settings.hidden else "show").to_utf8_buffer())
 
 # ---------------------------------------------------------------- tray / menu
 func setup_tray() -> void:
