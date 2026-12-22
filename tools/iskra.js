@@ -2,6 +2,7 @@
 //   node tools/iskra.js set <scale|quiet|sound|hidden|apps|okna|rzut|przypomnienia> <value>
 //   node tools/iskra.js say "tekst"      - she says it (max 80 chars)
 //   node tools/iskra.js emo <name>       - force emotion ("" = back to normal)
+//   node tools/iskra.js emote [name]     - play an emote (kira nyan tehe jojo ninja fala serce, none = random)
 //   node tools/iskra.js perch | home     - sit on the active window / jump back
 //   node tools/iskra.js reload           - reload data/osobowosc.json (also automatic on save)
 //   node tools/iskra.js status           - print data/status3d.json
@@ -13,6 +14,7 @@ switch (cmd) {
   case 'set': msg = { e: '_set', k: a, v: val(b) }; break;
   case 'say': msg = { e: '_say', v: a || '' }; break;
   case 'emo': msg = { e: '_emo', v: a || '' }; break;
+  case 'emote': msg = { e: '_set', k: 'emote', v: a || '' }; break;   // kira nyan tehe jojo ninja fala serce ("" = random)
   case 'pos': msg = { e: '_set', k: 'pos', v: [+a, +b] }; break;
   case 'throw': msg = { e: '_set', k: 'throw', v: [+a, +b] }; break;
   case 'quit': msg = { e: '_quit' }; break;

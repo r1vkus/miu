@@ -537,6 +537,7 @@ func apply_set(k: String, v) -> void:
 				settings.x = get_window().position.x; settings.y = get_window().position.y; save_settings()
 		"summary": brain.show_summary()
 		"home": if perch != "": leave_perch()
+		"emote": play_emote(String(v) if typeof(v) == TYPE_STRING else "")
 		"throw": if perch == "" and typeof(v) == TYPE_ARRAY: start_fly(Vector2(float(v[0]), float(v[1])))
 
 # provider -> its look (hair pair, eye colour); accent colour comes from ACCENT
@@ -584,6 +585,7 @@ func apply_theme() -> void:
 	var p := eff_provider()
 	if shown_look != "" and p != shown_look and can_morph():
 		if morph_t < 0.0:
+			if emote_name != "": stop_emote()       # a run turns her: restore the yaw before the spin remembers it
 			morph_t = 0.0; morph_swapped = false; morph_base = rig.model.rotation.y
 			rig.hop(0.07, MORPH_TIME * 0.8); fx.sparkles(6); sound("morph")
 		if not morph_swapped: return             # the swap itself happens halfway through the spin (morph_tick)
@@ -878,6 +880,7 @@ func _process(dt: float) -> void:
 	if dock_ping <= 0.0: dock_ping = 5.0; send_dock()       # helper may start after us: keep telling it
 	game_tick(dt)
 	if hidden_fs or settings.hidden or game_on:
+		if emote_name != "": stop_emote()          # hidden mid-emote: end it (a run would go on sideways later)
 		brain.now += dt
 		screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		Engine.max_fps = 60 if quick and is_instance_valid(quick) or panel and is_instance_valid(panel) or talking() else (5 if game_on else 10)
@@ -889,6 +892,7 @@ func _process(dt: float) -> void:
 	presence_tick(dt)
 	if gone():
 		# nothing to show: no rendering, no mouse, just listen for work a few times a second
+		if emote_name != "": stop_emote()
 		brain.now += dt
 		screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		Engine.max_fps = 60 if quick and is_instance_valid(quick) or panel and is_instance_valid(panel) or talking() else 10
@@ -914,6 +918,7 @@ func _process(dt: float) -> void:
 			if demo_i >= all.size(): demo_i = -1; brain.forced = ""
 			else:
 				brain.forced = all[demo_i]; demo_t = 3.2; demo_say(all[demo_i]); demo_i += 1
+	emote_tick(dt)
 	step(dt)
 	# petting: cursor over head
 	var w := get_window()
@@ -1196,6 +1201,90 @@ func windows_tick(dt: float) -> void:
 					set_win_pos(np); settings.x = int(np.x); settings.y = int(np.y); save_settings(); return
 			set_win_pos(np)
 
+# ---------------------------------------------------------------- 22.12 emotes: anime gesture tropes (own poses), by herself now and then or from the menu
+const EMOTES := {
+	"kira": [["e_kira", 2.8]], "nyan": [["e_nyan", 3.0]], "tehe": [["e_tehe", 2.4]], "jojo": [["e_jojo", 3.4]],
+	"ninja": [["e_ninja", 0.0]], "fala": [["e_fala1", 1.7], ["e_fala2", 1.4]], "serce": [["e_serce", 3.0]]}
+var emote_name := ""
+var emote_stage := ""
+var emote_q: Array = []
+var emote_last := ""
+var next_emote_at := 150.0
+var run_dir := 0.0
+var run_left := 0.0
+var run_base_yaw := 0.0
+const RUN_SPEED := 560.0
+
+func play_emote(n := "") -> bool:
+	if dragging or game_on or settings.hidden or hidden_fs or morph_t >= 0.0 or render_mode: return false
+	if emote_name != "": stop_emote()
+	if n == "" or not EMOTES.has(n):
+		var keys: Array = EMOTES.keys().filter(func(k): return k != emote_last and not (k == "ninja" and perch != ""))
+		n = keys[rng.randi() % keys.size()]
+	if n == "ninja" and perch != "": n = "kira"            # no running on a window edge
+	emote_name = n; emote_last = n; emote_q = (EMOTES[n] as Array).duplicate(true)
+	_emote_next(); return true
+
+func _emote_next() -> void:
+	if emote_q.is_empty(): stop_emote(); return
+	var st: Array = emote_q.pop_front()
+	emote_stage = st[0]
+	var d: float = st[1]
+	if emote_stage == "e_ninja": d = _start_run()
+	brain.set_transient(emote_stage, d)
+	emote_fx(emote_stage)
+
+func emote_fx(stage: String) -> void:
+	match stage:
+		"e_kira": fx.sparkles(7); rig.hop(0.02, 0.25)
+		"e_nyan": fx.heart(2)
+		"e_tehe": fx.sparkles(3); rig.hop(0.015, 0.2)
+		"e_jojo": fx.menace(3.2)
+		"e_fala1": fx.orb(1.7)
+		"e_fala2": fx.blast(); rig.hop(0.02, 0.2)
+		"e_serce": fx.heart(5)
+
+func stop_emote() -> void:
+	if run_left > 0.0 or run_dir != 0.0:
+		rig.model.rotation.y = run_base_yaw; run_left = 0.0; run_dir = 0.0
+		settings.x = get_window().position.x; settings.y = get_window().position.y; save_settings()
+	if brain.transient == emote_stage: brain.transient_until = brain.now
+	emote_name = ""; emote_stage = ""; emote_q = []
+
+func _start_run() -> float:
+	var w := get_window()
+	var sr := screen_rect_at(Vector2(w.position) + Vector2(w.size) * 0.5)
+	if sr.size == Vector2i.ZERO: return 0.1
+	var room_r := float(sr.end.x - w.position.x - w.size.x); var room_l := float(w.position.x - sr.position.x)
+	run_dir = 1.0 if room_r > room_l else -1.0
+	run_left = clampf(maxf(room_r, room_l) * rng.randf_range(0.35, 0.7), 220.0, 700.0)
+	run_base_yaw = rig.model.rotation.y
+	rig.model.rotation.y = run_base_yaw + deg_to_rad(55.0) * run_dir     # turned toward where she runs
+	return run_left / RUN_SPEED + 0.3
+
+func emote_tick(dt: float) -> void:
+	if emote_name == "":
+		# by herself now and then, only when nothing else is going on
+		if t > next_emote_at:
+			next_emote_at = t + rng.randf_range(180.0, 420.0)
+			var calm: bool = brain.base_emo == "idle" and not bubble.busy() and emo in ["idle", "night", "lookL", "lookR", "hum"] and not talking()
+			if calm and perch in ["", "sit"]: play_emote()
+		return
+	if dragging or (brain.transient != "" and brain.transient != emote_stage) or game_on or settings.hidden:   # interrupted (click, drag, another reaction)
+		stop_emote(); return
+	if run_left > 0.0:
+		var step_px := minf(RUN_SPEED * dt, run_left)
+		run_left -= step_px
+		set_win_pos(Vector2(get_window().position) + Vector2(run_dir * step_px, 0))
+		if run_left <= 0.0:
+			rig.model.rotation.y = run_base_yaw; run_dir = 0.0; rig.hop(0.02, 0.25)
+			settings.x = get_window().position.x; settings.y = get_window().position.y; save_settings()
+			brain.transient_until = brain.now
+	if brain.now >= brain.transient_until - 0.02: _emote_next()
+
+func hands_mid() -> Vector2:
+	return (_proj(rig.skel.get_bone_global_pose(rig.idx.l_hand).origin) + _proj(rig.skel.get_bone_global_pose(rig.idx.r_hand).origin)) * 0.5
+
 func set_win_pos(p: Vector2) -> void:
 	var w := get_window()
 	var ip := Vector2i(roundi(p.x), roundi(p.y))
@@ -1324,6 +1413,7 @@ func render_one(out: String, e: String, suffix: String) -> void:
 		for i in 70:
 			t += fixed; step(fixed)
 			if i == 20 and not OS.get_cmdline_user_args().has("--nobubble"): demo_say(e)
+			if e.begins_with("e_") and i == (55 if e == "e_fala2" else 20): emote_fx(e)
 		for i in 3:
 			t += fixed; step(fixed)
 			await RenderingServer.frame_post_draw

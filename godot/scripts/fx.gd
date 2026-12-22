@@ -76,6 +76,23 @@ func heart(n: int) -> void:
 	for i in n:
 		_add("heart", _head() + Vector2(rng.randf_range(-40, 40), -30) * ui, Vector2(rng.randf_range(-10, 10), -30) * ui, 1.6, rng.randf_range(0.8, 1.1), PINK)
 
+# 22.12 emotes
+func menace(dur: float) -> void:     # floating "ゴ" marks, dramatic pose
+	var h := _head()
+	for i in 5:
+		_add("menace", h + Vector2(rng.randf_range(-70, 70), rng.randf_range(-30, 50)) * ui, Vector2(0, -12) * ui, dur - i * 0.15, rng.randf_range(0.8, 1.2), Color("9b6bff"))
+		parts[-1].age = -i * 0.35
+
+func orb(dur: float) -> void:        # energy ball growing between her hands
+	_add("orb", app.hands_mid(), Vector2.ZERO, dur, 1.0, Color("8fd8ff"))
+
+func blast() -> void:                # ...released forward
+	var p: Vector2 = app.hands_mid()
+	_add("blast", p, Vector2.ZERO, 0.7, 1.0, Color("8fd8ff"))
+	for i in 10:
+		var a := rng.randf() * TAU
+		_add("spark", p, Vector2(cos(a), sin(a)) * rng.randf_range(60, 160) * ui, 0.7, 0.8, Color("bfeaff"), a)
+
 func check() -> void:
 	_add("check", _top() + Vector2(0, -14) * ui, Vector2(0, -8) * ui, 1.8, 1.0, Color("5fcf8a"))
 
@@ -104,6 +121,7 @@ func tick(dt: float) -> void:
 			"conf": g = 260.0 * ui; p.v *= 1.0 - dt * 0.8
 			"sweat": g = 40.0 * ui
 			"spark", "puff": p.v *= 1.0 - dt * 2.5
+			"orb": p.p = app.hands_mid()
 		p.v.y += g * dt
 		p.p += p.v * dt
 		p.r += dt * (6.0 if p.k == "conf" else 1.2)
@@ -183,6 +201,21 @@ func _draw() -> void:
 				_check(pos, 15.0 * s * pop, p.c, a)
 			"puff":
 				draw_circle(pos, 7.0 * s * (0.6 + p.age / p.life), Color(p.c, a * 0.8))
+			"menace":
+				if p.age > 0.0:
+					var j := Vector2(sin(p.age * 31.0 + p.seed), cos(p.age * 27.0 + p.seed)) * 1.2 * ui
+					_text_mark(pos + j, "ゴ", 22.0 * s * pop, p.c, a)
+			"orb":
+				var g: float = clampf(p.age / p.life, 0.0, 1.0)
+				var rr := (4.0 + 11.0 * g) * ui * (1.0 + 0.08 * sin(p.age * 30.0))
+				draw_circle(pos, rr * 1.9, Color(p.c, 0.18 * a))
+				draw_circle(pos, rr * 1.3, Color(p.c, 0.45 * a))
+				draw_circle(pos, rr, Color(1, 1, 1, 0.9 * a))
+			"blast":
+				var g2: float = p.age / p.life
+				var rad := (14.0 + 150.0 * g2) * ui
+				draw_circle(pos, rad * 0.6, Color(1, 1, 1, 0.5 * (1.0 - g2) * (1.0 - g2)))
+				draw_arc(pos, rad, 0.0, TAU, 40, Color(p.c, 0.9 * (1.0 - g2)), (6.0 - 4.0 * g2) * ui, true)
 			"steam":
 				var w2 := sin(p.age * 3.0 + p.seed) * 4.0 * ui
 				draw_arc(pos + Vector2(w2, 0), 4.5 * s, -PI * 0.5, PI * 0.6, 8, Color(1, 1, 1, a * 0.65), 1.6 * ui, true)

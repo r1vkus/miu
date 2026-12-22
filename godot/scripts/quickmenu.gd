@@ -213,6 +213,9 @@ func _rebuild() -> void:
 	_sep()
 	_item("Pogadaj", "heart", func(): _close_now(); app.open_chat())
 	_item("Ustawienia", "panel", func(): _close_now(); app.open_panel())
+	var et := _item("Emotka", "spark", func(): _close_now(); app.play_emote())
+	_hint(et, "losowa")
+	et.tooltip_text = "Kira, kocie łapki, bieg ninja, fala energii… Robi je też sama co kilka minut."
 	var ft := _item("Skupienie", "focus", func():
 		if b.focus_until > b.now: b.stop_focus()
 		else: b.start_focus(25.0), true)

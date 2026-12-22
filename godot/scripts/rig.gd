@@ -42,6 +42,8 @@ const DEFAULT := {
 	"l_sh": 0.0, "r_sh": 0.0,                         # shoulder shrug (deg)
 	"knee": 0.0, "stance": 0.0, "hip_y": 0.0, "hip_x": 0.0, "legs_swing": 0.0, "toe_in": 0.0, "sit": 0.0, "dangle": 0.0, "weight": 0.75,
 	"breath": 1.0, "sway": 1.0, "bob": 0.0, "shake": 0.0, "look_w": 1.0,
+	"l_ix": 0.0, "l_md": 0.0, "r_ix": 0.0, "r_md": 0.0,   # 22.12 emotes: index / middle finger straightened out of the curl (point, V sign)
+	"legs_hz": 1.3,                                     # leg swing speed (running emote)
 }
 var cur := {}
 var vel := {}
@@ -63,6 +65,7 @@ var seated_cur := 0.0
 var weight_side := 1.0              # contrapposto: which leg carries the weight (+1 = her left); flips now and then
 var weight_cur := 0.0
 var weight_flip_at := 9.0
+var leg_phase := 0.0                # integrated, so changing legs_hz never makes the legs spin
 
 func setup(m: Node3D) -> void:
 	model = m
@@ -202,6 +205,7 @@ func tick(dt: float) -> void:
 	if t > weight_flip_at: weight_flip_at = t + randf_range(7.0, 18.0); weight_side = -weight_side
 	weight_cur = lerpf(weight_cur, weight_side * float(cur.get("weight", 0.0)), 1.0 - exp(-dt * 2.2))
 	gesture_t += dt
+	leg_phase = fmod(leg_phase + dt * TAU * float(cur.get("legs_hz", 1.3)), TAU * 100.0)
 	# hop (gravity arc)
 	if hop_left > 0.0 or hop_y > 0.0:
 		hop_left -= dt
@@ -293,6 +297,28 @@ func apply() -> void:
 			head_add = Vector3(sin(gt * 0.7) * 2.0, 0, sin(gt * 0.5) * 2.0)
 		"pet":
 			head_add = Vector3(0, 0, sin(gt * TAU * 0.6) * 4.0)
+		# ---- 22.12 emotes
+		"paw":    # nya~: paws wiggle in turn
+			var w := sin(gt * TAU * 2.0)
+			l_hand_add = Vector3(maxf(w, 0.0) * 28.0, 0, 0); r_hand_add = Vector3(maxf(-w, 0.0) * 28.0, 0, 0)
+			l_la_add = Vector3(0, maxf(w, 0.0) * 0.12, 0); r_la_add = Vector3(0, maxf(-w, 0.0) * 0.12, 0)
+			head_add = Vector3(0, 0, w * 6.0)
+		"knock":  # tehe: knocks her own head twice
+			var k := maxf(sin(gt * TAU * 2.6), 0.0) * (1.0 - smoothstep(0.7, 1.0, gt))
+			r_la_add = Vector3(0, k * 0.25, 0); head_add = Vector3(k * 5.0, 0, 0)
+		"menace":
+			lean_add = sin(gt * TAU * 0.35) * 1.5; side_add = sin(gt * TAU * 0.5) * 1.0
+		"charge": # energy gathering: trembles harder and harder
+			var a := minf(gt / 1.6, 1.0)
+			head_add = Vector3(sin(gt * 43.0) * a, sin(gt * 37.0) * a * 1.5, 0); side_add = sin(gt * 29.0) * a
+		"push":
+			var s := 1.0 - smoothstep(0.0, 0.25, gt)
+			lean_add = -s * 6.0; head_add = Vector3(sin(gt * 51.0) * 1.2, 0, 0)
+		"run":
+			var r := sin(leg_phase)
+			head_add = Vector3(0, 0, r * 2.0); side_add = r * 1.5
+		"heart":
+			head_add = Vector3(0, 0, sin(gt * TAU * 0.5) * 6.0); side_add = sin(gt * TAU * 0.5) * 2.0
 	var shake: float = c.shake
 	if shake > 0.01:
 		head_add += Vector3(sin(t * 41.0), sin(t * 37.0), 0) * shake * 1.5
@@ -333,12 +359,12 @@ func apply() -> void:
 		_aim(s + "_la", s + "_hand", chest_q * la_dir, Q[s + "_ua"], c[s + "_tw"], Q)
 		var hv: Vector3 = (c[s + "_hand"] as Vector3) + (l_hand_add if s == "l" else r_hand_add)
 		_set_rot(s + "_hand", _q_euler_deg(hv.x, hv.y * sign, hv.z * sign), Q[s + "_la"], Q)
-		_fingers(s, c[s + "_curl"], c[s + "_thumb"], Q.get(s + "_hand", Quaternion.IDENTITY))
+		_fingers(s, c[s + "_curl"], c[s + "_thumb"], Q.get(s + "_hand", Quaternion.IDENTITY), c[s + "_ix"], c[s + "_md"])
 	# -------- legs
 	var hip_q: Quaternion = Q.get("hips", Quaternion.IDENTITY)
 	for s in ["l", "r"]:
 		var sign := 1.0 if s == "l" else -1.0
-		var swing: float = c.legs_swing * sin(t * TAU * 1.3 + (0.0 if s == "l" else PI)) * 22.0
+		var swing: float = c.legs_swing * sin(leg_phase + (0.0 if s == "l" else PI)) * 22.0
 		var knee: float = c.knee + maxf(0.0, -swing) * 0.8
 		var st: float = c.stance - wgt * HIP_ROLL * sign     # z = sign*st: same counter-roll on both legs keeps them vertical
 		var free: bool = (wgt > 0.0 and s == "r") or (wgt < 0.0 and s == "l")
@@ -404,7 +430,7 @@ func _posed_global(i: int) -> Quaternion:
 	if p >= 0: q = _posed_global(p) * q
 	return q
 
-func _fingers(s: String, curl: float, thumb: float, hand_abs: Quaternion) -> void:
+func _fingers(s: String, curl: float, thumb: float, hand_abs: Quaternion, ix := 0.0, md := 0.0) -> void:
 	var side := "L" if s == "l" else "R"
 	var sign := 1.0 if s == "l" else -1.0
 	var chains: Array = finger_bones[side]
@@ -418,8 +444,9 @@ func _fingers(s: String, curl: float, thumb: float, hand_abs: Quaternion) -> voi
 				var a := thumb * (22.0 if j == 0 else 30.0)
 				q = _q_euler_deg(0, sign * a * 0.6, -sign * a * 0.5)
 			else:
-				var spread := (fi - 2.5) * 2.5 * (1.0 - curl)
-				var a := curl * (48.0 + fi * 4.0) * (0.75 if j == 0 else 1.0)
+				var fc := curl * (1.0 - ix) if fi == 1 else (curl * (1.0 - md) if fi == 2 else curl)
+				var spread := (fi - 2.5) * 2.5 * (1.0 - fc) + (-7.0 if fi == 1 else (7.0 if fi == 2 else 0.0)) * minf(ix, md)
+				var a := fc * (48.0 + fi * 4.0) * (0.75 if j == 0 else 1.0)
 				q = _q_euler_deg(0, sign * spread if j == 0 else 0.0, -sign * a)
 			var abs_q := parent_abs * q
 			_write(bi, abs_q)
