@@ -321,8 +321,8 @@ func _page_look(p: VBoxContainer) -> void:
 	var c5 := _card(p, "Płynność")
 	var g2 := HBoxContainer.new(); g2.add_theme_constant_override("separation", 8); c5.add_child(g2)
 	var hz := int(DisplayServer.screen_get_refresh_rate(app.get_window().current_screen))
-	_tile(g2, "Jak monitor", "Do %d FPS. Najładniej, ok. 15%% CPU przy 240 Hz." % maxi(hz, 60), [], func(): app.apply_set("eko", false), func(): return not bool(app.settings.eko))
-	_tile(g2, "Oszczędna", "12-60 FPS zależnie od ruchu, ok. 1-2% CPU.", [], func(): app.apply_set("eko", true), func(): return bool(app.settings.eko))
+	_tile(g2, "Jak monitor", "Do %d FPS, najpłynniej, ale grzeje kartę." % maxi(hz, 60), [], func(): app.apply_set("eko", false), func(): return not bool(app.settings.eko))
+	_tile(g2, "Oszczędna", "12-60 FPS, prawie nic nie bierze.", [], func(): app.apply_set("eko", true), func(): return bool(app.settings.eko))
 
 func _page_persona(p: VBoxContainer) -> void:
 	var c := _card(p, "Charakter")

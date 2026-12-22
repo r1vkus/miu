@@ -328,6 +328,17 @@ func setup_window() -> void:
 	win_prev = Vector2(w.position)
 	Engine.max_fps = 60
 
+# refresh rate of the monitor she's on (re-read every few seconds: she can be dragged to the other screen)
+var hz := 60
+var hz_check := 0.0
+func native_fps() -> int:
+	hz_check -= get_process_delta_time()
+	if hz_check <= 0.0:
+		hz_check = 3.0
+		var r := DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen())
+		hz = int(roundf(r)) if r > 1.0 else 60
+	return hz
+
 func clamp_to_screen() -> void:
 	var w := get_window()
 	var best := -1; var best_d := 1e12
@@ -931,7 +942,9 @@ func _process(dt: float) -> void:
 	# 20.12: at most 30 fps (60 only while dragging, the window follows the cursor); 20 when nothing moves, 12 asleep.
 	# The old "as fast as the monitor" (240 fps) kept the GPU at ~80% and halved fps in games.
 	var moving: bool = morph_t >= 0.0 or perch == "jump" or perch == "fly" or t - last_move < 0.5 or bubble.busy() or emo != "idle" or cursor_recent()
-	Engine.max_fps = 60 if dragging else (30 if moving else (12 if calm else 20))
+	# 22.12: user wants native fps (the monitor's Hz): panel "Płynność" -> "Jak monitor" (eko off, default); "Oszczędna" = the old caps
+	if not bool(settings.eko): Engine.max_fps = native_fps()
+	else: Engine.max_fps = 60 if dragging else (30 if moving else (12 if calm else 20))
 	frames += 1
 	frame_ms = frame_ms * 0.97 + (Time.get_ticks_usec() - t0) / 1000.0 * 0.03
 	status_t += dt
@@ -1503,7 +1516,8 @@ func scan_games() -> bool:
 	var out := []
 	OS.execute("tasklist", ["/NH", "/FO", "CSV"], out, true)
 	var s: String = String(out[0]).to_lower() if out.size() > 0 else ""
-	return s.contains("\"robloxplayerbeta.exe\"") or s.contains("\"league of legends.exe\"")
+	# 22.12: + Project Zomboid (with native fps she'd eat its frames)
+	return s.contains("\"robloxplayerbeta.exe\"") or s.contains("\"league of legends.exe\"") or s.contains("\"projectzomboid64.exe\"") or s.contains("\"projectzomboid32.exe\"")
 
 func set_game(on: bool) -> void:
 	game_on = on
