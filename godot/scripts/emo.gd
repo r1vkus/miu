@@ -72,7 +72,8 @@ static func get_def(name: String) -> Dictionary:
 		"waiting":
 			return {"pose": arms(MOUTH, WAVE_UP, {"lean": 3.0, "head_r": -5.0, "r_curl": 0.05, "r_tw": -80.0, "l_curl": 0.5}), "face": "call", "gesture": "call", "stiff": 16.0}
 		"wake":
-			return {"pose": arms(OPEN, OPEN, {"l_curl": 0.1, "r_curl": 0.1, "head_p": -4.0}), "face": "surprised", "stiff": 22.0}
+			# 22.12: was arms spread like a mannequin (looked like a broken rig); now still sleepy, rubbing one eye
+			return {"pose": arms(RELAX, [v(0.1, -1.0, 0.3), v(-0.42, 1.0, 0.22)], {"r_curl": 0.6, "l_curl": 0.3, "head_r": 7.0, "head_p": 5.0, "sway": 0.8}), "face": "sleepy", "stiff": 9.0}
 		"sleep":
 			return {"pose": arms(LIMP, LIMP, {"head_p": 20.0, "head_r": 9.0, "lean": 4.0, "breath": 1.4, "sway": 0.5, "knee": 4.0, "l_curl": 0.5, "r_curl": 0.5}), "face": "sleep", "gesture": "sleep", "stiff": 6.0}
 		"bored":
@@ -82,7 +83,8 @@ static func get_def(name: String) -> Dictionary:
 		"pout":
 			return {"pose": arms(CROSSED, CROSSED, {"head_y": 22.0, "head_p": -6.0, "l_curl": 0.8, "r_curl": 0.8, "look_w": 0.0, "stance": 3.0}), "face": "pout", "look": Vector2(0.8, 0.1)}
 		"surprise":
-			return {"pose": arms(OPEN, OPEN, {"l_curl": 0.15, "r_curl": 0.15, "head_p": -3.0, "lean": -3.0}), "face": "surprised", "stiff": 22.0}
+			# 22.12: was arms spread like a mannequin; now a startled flinch, both hands up in front of her chest
+			return {"pose": arms([v(0.3, -1.0, 0.35), v(-0.32, 1.0, 0.55)], [v(0.3, -1.0, 0.35), v(-0.32, 1.0, 0.55)], {"l_curl": 0.35, "r_curl": 0.35, "head_p": -3.0, "lean": -4.0, "l_sh": 6.0, "r_sh": 6.0}), "face": "surprised", "stiff": 22.0}
 		"giggle":
 			return {"pose": arms(RELAX, MOUTH, {"head_r": 8.0, "head_p": 3.0, "r_curl": 0.55}), "face": "giggle", "gesture": "hum"}
 		"huh":
