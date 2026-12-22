@@ -344,7 +344,7 @@ func _page_behave(p: VBoxContainer) -> void:
 	var c2 := _card(p, "Ekran i aplikacje")
 	_toggle(c2, "Reaguje na aplikacje", "Inaczej w Godocie, Studio, Blenderze, na YouTube… Widzi tylko kategorię okna, nie treść.", "apps")
 	_toggle(c2, "Przypomnienia o przerwie i YouTube", "Po 50 min w kreatywnej apce albo 20 min YouTube'a.", "przypomnienia")
-	_toggle(c2, "Siada na oknach", "Czasem przysiądzie na krawędzi okna i macha nogami.", "okna")
+	_toggle(c2, "Siada na oknach", "Wskakuje na okna i jeździ z nimi, przeskakuje na okno, które klikniesz. Szarpniesz mocno, to spadnie.", "okna")
 	_toggle(c2, "Można nią rzucać", "Złap, rozpędź i puść.", "rzut")
 	var c3 := _card(p, "Inne")
 	_toggle(c3, "Dźwięki", "Dzwonek przy przypomnieniach i reakcjach.", "sound")

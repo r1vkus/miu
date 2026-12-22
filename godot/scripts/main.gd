@@ -77,7 +77,13 @@ var perch_lost := 0.0
 var last_ride_say := -100.0
 var last_move := -10.0
 var next_sit_micro := 0.0
-var next_perch_try := 240.0
+var next_perch_try := 60.0
+var ride_prev := Vector2.INF     # last seat target while riding, for the window's speed
+var ride_vel := Vector2.ZERO
+var ride_acc := Vector2.ZERO     # window travel summed over ~0.1 s (one frame alone is too jittery)
+var ride_acc_t := 0.0
+var jump_to := Vector2.ZERO      # last known landing spot of the jump in progress
+var fly_noland_until := -1.0     # just fell off a window: don't land straight back on it
 var lines_mtime := 0
 var lines_check := 0.0
 var demo_i := -1
@@ -1054,7 +1060,7 @@ func start_perch(manual := false) -> bool:
 	var c := Vector2(w.position) + seat_px()
 	var l := float(fgwin.l) + 70.0; var r := float(fgwin.r) - 200.0
 	if c.x > l and c.x < r: perch_fx = (c.x - l) / maxf(1.0, r - l)     # already above it: sit right there
-	jump_from = Vector2(w.position); jump_t = 0.0; jump_home = false; perch = "jump"
+	jump_from = Vector2(w.position); jump_t = 0.0; jump_home = false; perch = "jump"; jump_to = perch_pos(fgwin); perch_lost = 0.0
 	brain.on_jump(); return true
 
 func leave_perch() -> void:
@@ -1082,22 +1088,35 @@ func start_fly(v: Vector2) -> void:
 	perch = "fly"; fly_v = v.limit_length(4200.0); brain.dragging = true
 	jump_from = Vector2(get_window().position)
 
+# 22.12: hop over to another window (you switched windows) or along the same edge
+func hop_perch(fx: float) -> void:
+	perch_h = int(fgwin.h); perch_fx = clampf(fx, 0.05, 0.95)
+	jump_from = Vector2(get_window().position); jump_t = 0.0; jump_home = false; perch = "jump"
+	rig.seated = 0.0; jump_to = perch_pos(fgwin)
+
 func windows_tick(dt: float) -> void:
 	var w := get_window()
 	var pos := Vector2(w.position)
+	if perch != "sit": ride_prev = Vector2.INF; ride_vel = Vector2.ZERO; ride_acc = Vector2.ZERO; ride_acc_t = 0.0
 	match perch:
 		"":
 			if settings.okna and not dragging and not hidden_fs and t > next_perch_try:
-				next_perch_try = t + rng.randf_range(360.0, 720.0)
+				next_perch_try = t + rng.randf_range(90.0, 240.0)       # 22.12: was 6-12 min, nobody ever saw it
 				var calm: bool = brain.base_emo == "idle" and not bubble.busy() and emo in ["idle", "night", "lookL", "lookR", "hum"]
-				if calm and rng.randf() < 0.45: start_perch()
+				if calm and rng.randf() < 0.7: start_perch()
 		"jump":
 			jump_t += dt / 0.85
 			var to: Vector2
 			if jump_home: to = Vector2(int(settings.x), int(settings.y))
 			else:
-				if int(fgwin.get("h", 0)) != perch_h: jump_home = true; rig.seated = 0.0; return
-				to = perch_pos(fgwin)
+				if int(fgwin.get("h", 0)) != perch_h:
+					perch_lost += dt
+					if perch_lost < 0.4: to = jump_to           # a quick alt-tab flicker: keep going for now
+					elif win_ok(fgwin): perch_lost = 0.0; hop_perch(rng.randf_range(0.3, 0.8)); return     # you switched windows mid-jump: aim for the new one
+					else: leave_perch(); return            # restart the arc from here (no teleport mid-jump)
+				else:
+					perch_lost = 0.0
+					to = perch_pos(fgwin); jump_to = to
 			var e := clampf(jump_t, 0.0, 1.0)
 			var k := e * e * (3.0 - 2.0 * e)
 			var arc := clampf(jump_from.distance_to(to) * 0.25, 60.0, 220.0)
@@ -1110,15 +1129,32 @@ func windows_tick(dt: float) -> void:
 			var same := int(fgwin.get("h", 0)) == perch_h
 			if not same or not win_ok(fgwin):
 				perch_lost += dt
+				ride_prev = Vector2.INF; ride_vel = Vector2.ZERO; ride_acc = Vector2.ZERO; ride_acc_t = 0.0
+				# another window came to the front: jump over to it (after a moment, so alt-tab flicker doesn't toss her around)
+				if not same and win_ok(fgwin) and perch_lost > 0.5:
+					perch_lost = 0.0; hop_perch(rng.randf_range(0.3, 0.8)); brain.on_jump(); return
 				if perch_lost > 1.3: leave_perch()
 				return
 			perch_lost = 0.0
 			if t > next_sit_micro:
 				next_sit_micro = t + rng.randf_range(9.0, 20.0)
 				if brain.base_emo == "idle" and (brain.transient == "" or brain.now > brain.transient_until):
-					var pick: String = ["peek", "peek", "kick", "lookL", "lookR"][rng.randi() % 5]
+					var pick: String = ["peek", "peek", "kick", "lookL", "lookR", "hop", "hop"][rng.randi() % 7]
+					if pick == "hop":         # a little hop along the edge
+						var d := rng.randf_range(0.18, 0.4) * (1.0 if perch_fx < 0.5 else -1.0)
+						hop_perch(perch_fx + d); return
 					brain.set_transient(pick, rng.randf_range(2.2, 4.0))
 			var to := perch_pos(fgwin)
+			if ride_prev != Vector2.INF and (to - ride_prev).length() > 350.0:
+				ride_acc = Vector2.ZERO; ride_acc_t = 0.0; ride_vel = Vector2.ZERO     # one big jump = Win+arrow snap, not a yank: just follow
+			elif ride_prev != Vector2.INF:
+				ride_acc += to - ride_prev; ride_acc_t += dt
+				if ride_acc_t >= 0.1: ride_vel = ride_acc / ride_acc_t; ride_acc = Vector2.ZERO; ride_acc_t = 0.0
+			ride_prev = to
+			if ride_vel.length() > 2500.0:
+				# yanked hard: she loses her grip and falls off
+				set_win_pos(to); rig.seated = 0.0; fly_noland_until = t + 0.9
+				start_fly(Vector2(ride_vel.x * 0.6, minf(ride_vel.y * 0.6, -350.0))); return
 			if to.distance_to(pos) > 1.5:
 				if to.distance_to(pos) > 30.0 and t - last_ride_say > 25.0: last_ride_say = t; brain.on_ride()
 				set_win_pos(to)
@@ -1133,7 +1169,7 @@ func windows_tick(dt: float) -> void:
 			if np.x > maxx: np.x = maxx; fly_v.x = -absf(fly_v.x) * 0.5; rig.hop(0.02, 0.2)
 			if np.y < float(sr.position.y - w.size.y / 4): np.y = float(sr.position.y - w.size.y / 4); fly_v.y = absf(fly_v.y) * 0.3
 			# falling onto a window edge: land seated on it
-			if settings.okna and fly_v.y > 0.0 and win_ok(fgwin):
+			if settings.okna and fly_v.y > 0.0 and t > fly_noland_until and win_ok(fgwin):
 				var s0 := pos + seat_px(); var s1 := np + seat_px()
 				if s0.y <= float(fgwin.t) and s1.y >= float(fgwin.t) and s1.x > float(fgwin.l) + 70.0 and s1.x < float(fgwin.r) - 200.0:
 					perch_h = int(fgwin.h); perch_fx = (s1.x - float(fgwin.l) - 70.0) / maxf(1.0, float(fgwin.r) - float(fgwin.l) - 270.0)
