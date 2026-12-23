@@ -55,6 +55,7 @@ func _context() -> Array:
 
 func _node(n: Dictionary) -> void:
 	_her(String(n.get("t", "")), String(n.get("m", "")))
+	if String(n.get("a", "")) == "przebierz": app.dress_up()
 	options = (n.o as Array).duplicate() if n.has("o") else MORE.duplicate()
 	changed.emit()
 
@@ -148,6 +149,7 @@ func _system() -> String:
 	s += "Odpowiedz samym JSON-em w jednej linii: {\"t\":\"twoja wypowiedź\",\"m\":\"mina\",\"o\":[\"...\",\"...\",\"...\"]}. "
 	s += "m to jedno z: happy, uwu (zachwyt, słodko), lap (nieśmiała), blush, giggle, huh, pout, sad, surprise, yawn, albo czynność: cocoa (pijesz kakao), stretch (przeciągasz się), hum (nucisz), bubble (puszczasz bańki), sleepy (drzemka). Wybierz czynność, gdy ktoś o nią prosi. To tylko twoja mina: nie pisz tych słów w t. "
 	s += "o to trzy różne krótkie odpowiedzi (do 28 znaków), które ROZMÓWCA mógłby ci teraz odpisać, jego słowami, nie twoimi, bez form zdradzających płeć. Przykład: gdy powiesz „Co ci zrobił szef?”, o = [\"Zabrał mi projekt\", \"Nie chcę o tym gadać\", \"Daj mi kakao\"]. "
+	s += "Gdy ktoś chce, żebyś się przebrała albo zmieniła ciuchy, dodaj \"s\":1: wtedy naprawdę się przebierasz, więc powiedz coś w stylu „patrz!”, nie odsyłaj do ustawień. "
 	s += "Gdy prosi o przypomnienie, dodaj \"r\":[za ile minut, \"o czym\"]. Gdy chce się skupić i żeby go pilnować, dodaj \"f\":liczba minut."
 	return s
 
@@ -247,7 +249,7 @@ func _post() -> void:
 		else: msgs.append({"role": role, "content": String(e[1])})
 	var str_ := {"type": "string", "maxLength": 34}
 	var schema := {"type": "object", "properties": {"t": {"type": "string", "maxLength": 200}, "m": {"enum": MOODS}, "o": {"type": "array", "items": str_, "minItems": 3, "maxItems": 3},
-		"r": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "string", "maxLength": 50}], "minItems": 2, "maxItems": 2}, "f": {"type": "number"}}, "required": ["t", "m", "o"]}
+		"r": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "string", "maxLength": 50}], "minItems": 2, "maxItems": 2}, "f": {"type": "number"}, "s": {"type": "number"}}, "required": ["t", "m", "o"]}
 	_http().request("http://127.0.0.1:%d/v1/chat/completions" % PORT, _headers(), HTTPClient.METHOD_POST, JSON.stringify({"messages": msgs, "temperature": 0.9, "top_p": 0.95, "max_tokens": 260,
 		"chat_template_kwargs": {"enable_thinking": false}, "response_format": {"type": "json_schema", "json_schema": {"name": "miu", "schema": schema}}}))
 
@@ -263,6 +265,7 @@ func _answer(out: String) -> void:
 	if typeof(j) != TYPE_DICTIONARY or String(j.get("t", "")).strip_edges() == "":
 		_failed("zle"); return
 	busy = false; options = []
+	if typeof(j.get("s")) in [TYPE_FLOAT, TYPE_INT] and float(j.s) > 0.0: app.dress_up()
 	if typeof(j.get("o")) == TYPE_ARRAY:
 		for o in (j.o as Array).slice(0, 3):
 			var l := String(o).strip_edges().left(44)

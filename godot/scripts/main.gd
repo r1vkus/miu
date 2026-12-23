@@ -538,6 +538,8 @@ func apply_set(k: String, v) -> void:
 		"summary": brain.show_summary()
 		"home": if perch != "": leave_perch()
 		"emote": play_emote(String(v) if typeof(v) == TYPE_STRING else "")
+		"dress": dress_up()
+		"forget": if chat != null: chat.forget()
 		"ask":     # test hook: say something to her chat without opening the window (answer lands in data/rozmowa.json)
 			if chat == null: chat = Chat.new(); chat.app = self; add_child(chat)
 			chat.warm_up(); chat.send(String(v))
@@ -581,6 +583,7 @@ const THEME := {
 var morph_t := -1.0          # >= 0 while she spins into another model's outfit
 var morph_swapped := false
 var morph_base := 0.0
+var morph_outfit := {}         # 23.12: she changes clothes herself (chat): put on halfway through the spin
 var shown_look := ""
 const MORPH_TIME := 0.95
 
@@ -594,6 +597,20 @@ func apply_theme() -> void:
 		if not morph_swapped: return             # the swap itself happens halfway through the spin (morph_tick)
 	apply_theme_now()
 
+# "przebierz się": a whole other look (one of the model styles, never the one she has on), with the spin
+func dress_up() -> void:
+	var cur := {}
+	for k in OUTFIT_KEYS: cur[k] = outfit(k)
+	var picks: Array = PROVIDER_STYLE.keys().filter(func(p): return PROVIDER_STYLE[p] != cur)
+	var pick: Dictionary = (PROVIDER_STYLE[picks[rng.randi() % picks.size()]] as Dictionary).duplicate()
+	if emote_name != "": stop_emote()
+	if not can_morph() or morph_t >= 0.0:
+		for k in pick: settings[k] = pick[k]
+		settings.stroj = "wlasny"; save_settings(); apply_outfit(); return
+	morph_outfit = pick
+	morph_t = 0.0; morph_swapped = false; morph_base = rig.model.rotation.y
+	rig.hop(0.07, MORPH_TIME * 0.8); fx.sparkles(6); sound("morph")
+
 func can_morph() -> bool:
 	return not render_mode and brain != null and t > 3.0 and not settings.hidden and not gone() and not hidden_fs and rig.model != null
 
@@ -605,6 +622,9 @@ func morph_tick(dt: float) -> void:
 	rig.model.rotation.y = morph_base + TAU * e
 	if not morph_swapped and k >= 0.5:
 		morph_swapped = true
+		if not morph_outfit.is_empty():
+			for ok in morph_outfit: settings[ok] = morph_outfit[ok]
+			settings.stroj = "wlasny"; morph_outfit = {}; save_settings()
 		apply_theme_now(); fx.poof()
 	if k >= 1.0:
 		rig.model.rotation.y = morph_base; morph_t = -1.0

@@ -797,8 +797,9 @@
    [
     "Przebierz się",
     {
-     "t": "To wybierz mi coś w ustawieniach, w Wyglądzie. Tylko bez wygłupów.",
-     "m": "blush"
+     "t": "Dobra, patrz! Tylko się nie śmiej.",
+     "m": "giggle",
+     "a": "przebierz"
     }
    ],
    [

@@ -20,7 +20,7 @@ switch (cmd) {
   case 'throw': msg = { e: '_set', k: 'throw', v: [+a, +b] }; break;
   case 'quit': msg = { e: '_quit' }; break;
   case 'summary': msg = { e: '_set', k: 'summary', v: 1 }; break;
-  case 'perch': case 'home': case 'reload': msg = { e: '_set', k: cmd, v: 1 }; break;
+  case 'perch': case 'home': case 'reload': case 'dress': case 'forget': msg = { e: '_set', k: cmd, v: 1 }; break;   // dress = she changes clothes, forget = clear her chat
   case 'status': console.log(fs.readFileSync(path.join(__dirname, '..', 'data', 'status3d.json'), 'utf8')); process.exit(0);
   default: console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(0, 8).join('\n')); process.exit(1);
 }
