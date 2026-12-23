@@ -116,6 +116,19 @@ static func get_def(name: String) -> Dictionary:
 			return {"pose": arms([v(0.12, -0.05, 1.0), v(0.08, 0.05, 1.0)], [v(0.12, -0.05, 1.0), v(0.08, 0.05, 1.0)], {"l_curl": 0.1, "r_curl": 0.1, "l_thumb": 0.1, "r_thumb": 0.1, "l_hand": v(-55, 0, 0), "r_hand": v(-55, 0, 0), "lean": 8.0, "knee": 12.0, "stance": 11.0, "look_w": 0.0, "weight": 0.0}), "face": "excited", "gesture": "push", "stiff": 26.0}
 		"e_serce":  # heart with both arms above her head
 			return {"pose": arms([v(0.55, 0.8, 0.1), v(-0.65, 0.65, 0.25)], [v(0.55, 0.8, 0.1), v(-0.65, 0.65, 0.25)], {"l_curl": 0.5, "r_curl": 0.5, "head_r": 6.0, "toe_in": 6.0}), "face": "joy", "gesture": "heart", "stiff": 14.0}
+		# --- 23.12 reacting to what you do on the computer (vibe.gd)
+		"dance":    # music playing: fists up, bouncing on the beat (rig gesture "dance")
+			return {"pose": arms([v(0.55, -0.75, 0.3), v(-0.15, 0.85, 0.5)], [v(0.55, -0.75, 0.3), v(-0.15, 0.85, 0.5)], {"l_curl": 0.9, "r_curl": 0.9, "l_thumb": 0.7, "r_thumb": 0.7, "lean": 2.0, "stance": 4.0, "weight": 0.0, "breath": 0.5, "sway": 0.2, "look_w": 0.3}), "face": "joy", "gesture": "dance", "stiff": 18.0}
+		"groove":   # music, calmer: eyes closed, nodding, tapping her leg
+			return {"pose": arms([v(0.4, -1, 0.1), v(0.12, -1.0, 0.3)], [v(0.42, -1, 0.35), v(-0.70, 0.60, 0.84)], {"r_curl": 0.34, "l_curl": 0.5, "head_p": 2.0, "weight": 0.3, "sway": 0.4, "look_w": 0.2, "toe_in": 6.0}), "face": "hum", "gesture": "groove"}
+		"watch":    # YouTube: popcorn bucket in her left hand, right hand to her mouth now and then
+			return {"pose": arms([v(0.2, -1.0, 0.3), v(-0.5, 0.4, 0.8)], [v(0.2, -1.0, 0.3), v(-0.35, 0.3, 0.85)], {"l_curl": 0.8, "r_curl": 0.7, "r_thumb": 0.6, "l_tw": -30.0, "head_p": 4.0, "look_w": 0.8, "weight": 0.4}), "face": "soft", "gesture": "munch", "props": ["popcorn"]}
+		"spyL", "spyR":   # Discord: hand over her eyes, craning toward the window ("L" = her left = screen right)
+			var sg := 1.0 if name == "spyL" else -1.0
+			var brow := [v(0.8, 0.3, 0.3), v(-0.55, 0.55, 0.5)]
+			var p := arms(RELAX if sg > 0 else brow, brow if sg > 0 else RELAX, {"head_y": 26.0 * sg, "head_p": -4.0, "head_r": -4.0 * sg, "side": 6.0 * sg, "twist": 8.0 * sg, "lean": 3.0, "hip_x": 4.0 * sg,
+				("r_hand" if sg > 0 else "l_hand"): v(-55, 0, 0), ("r_curl" if sg > 0 else "l_curl"): 0.1, ("r_thumb" if sg > 0 else "l_thumb"): 0.1, "look_w": 0.0})
+			return {"pose": p, "face": "huh", "gesture": "spy", "look": Vector2(0.9 * sg, 0.05), "stiff": 12.0}
 		# --- sitting on a window edge
 		"peek":   # leans over the edge, looks down at what you're doing
 			return {"pose": arms(EDGE, EDGE, {"lean": 13.0, "head_p": 20.0, "l_curl": 0.7, "r_curl": 0.7}), "face": "huh", "look": Vector2(0.0, -0.8)}

@@ -60,6 +60,11 @@ var hop_y := 0.0
 var hop_v := 0.0
 var hop_left := 0.0
 var drag_vel := Vector2.ZERO
+# 23.12 music: beat clock at a fixed tempo (vibe.gd); beat = head-bob layer 0..1
+var bpm := 112.0
+var beat_pos := 0.0                 # beats since start (fraction = phase within the beat)
+var beat := 0.0
+var beat_target := 0.0
 var seated := 0.0                   # 0..1 sitting on a window edge: legs forward + dangling, whatever the emotion
 var seated_cur := 0.0
 var weight_side := 1.0              # contrapposto: which leg carries the weight (+1 = her left); flips now and then
@@ -205,6 +210,9 @@ func tick(dt: float) -> void:
 	if t > weight_flip_at: weight_flip_at = t + randf_range(7.0, 18.0); weight_side = -weight_side
 	weight_cur = lerpf(weight_cur, weight_side * float(cur.get("weight", 0.0)), 1.0 - exp(-dt * 2.2))
 	gesture_t += dt
+	beat_pos += dt * bpm / 60.0
+	if beat_pos > 4096.0: beat_pos -= 4096.0
+	beat = move_toward(beat, beat_target, dt * 1.5)
 	leg_phase = fmod(leg_phase + dt * TAU * float(cur.get("legs_hz", 1.3)), TAU * 100.0)
 	# hop (gravity arc)
 	if hop_left > 0.0 or hop_y > 0.0:
@@ -230,6 +238,9 @@ func apply() -> void:
 	var l_ua_add := Vector3.ZERO; var r_ua_add := Vector3.ZERO
 	var l_hand_add := Vector3.ZERO; var r_hand_add := Vector3.ZERO
 	var head_add := Vector3.ZERO; var lean_add := 0.0; var side_add := 0.0
+	var bounce_y := 0.0; var knee_add := 0.0; var hip_r_add := 0.0
+	var ph := fmod(beat_pos, 1.0)                          # 0 = on the beat
+	var odd := int(beat_pos) % 2 == 1
 	match g:
 		"wave":
 			var w := sin(gt * TAU * 1.9)
@@ -319,6 +330,34 @@ func apply() -> void:
 			head_add = Vector3(0, 0, r * 2.0); side_add = r * 1.5
 		"heart":
 			head_add = Vector3(0, 0, sin(gt * TAU * 0.5) * 6.0); side_add = sin(gt * TAU * 0.5) * 2.0
+		# ---- 23.12 reacting to what you do
+		"dance":  # bounce on every beat, fists pump in turn, hips and head sway every two beats
+			var dn := pow(1.0 - ph, 2.0)                       # sharp dip on the beat, eases back up
+			var two := sin(PI * fmod(beat_pos, 2.0))            # -1..1 over two beats
+			bounce_y = -dn * 0.018 * (1.0 - seated_cur * 0.7)
+			knee_add = dn * 9.0 * (1.0 - seated_cur)
+			var pump := sin(PI * ph)
+			if odd: r_la_add = Vector3(0, pump * 0.45, 0); r_ua_add = Vector3(0, pump * 0.18, 0)
+			else: l_la_add = Vector3(0, pump * 0.45, 0); l_ua_add = Vector3(0, pump * 0.18, 0)
+			head_add = Vector3(dn * 7.0 - 2.0, two * 6.0, two * 7.0)
+			side_add = two * 4.0; hip_r_add = -two * 5.0 * (1.0 - seated_cur)
+		"groove": # eyes closed, nodding along, slow sway every two beats
+			var dn := pow(1.0 - ph, 3.0)
+			var two := sin(PI * fmod(beat_pos, 2.0))
+			head_add = Vector3(dn * 8.0, 0, two * 6.0)
+			side_add = two * 2.5; bounce_y = -dn * 0.006 * (1.0 - seated_cur)
+			l_hand_add = Vector3(dn * 12.0, 0, 0)              # tapping her leg
+		"munch":  # popcorn: right hand bucket -> mouth now and then, chewing nod
+			var cyc := fmod(gt, 4.6)
+			var s := smoothstep(0.3, 0.9, cyc) * (1.0 - smoothstep(1.5, 2.1, cyc))
+			r_la_add = Vector3(-0.25, 0.6, -0.4) * s; r_ua_add = Vector3(0, 0.12, 0.05) * s
+			head_add = Vector3(-s * 4.0 + sin(gt * 9.0) * 0.8 * smoothstep(1.4, 1.8, cyc) * (1.0 - smoothstep(2.6, 3.2, cyc)), 0, 0)
+		"spy":    # hand over her eyes, craning toward a window
+			var s := sin(gt * TAU * 0.45)
+			head_add = Vector3(0, s * 4.0, s * 2.0); lean_add = 1.5 + s * 1.0
+	if beat > 0.01 and g != "dance" and g != "groove":     # music on: nod along whatever she's doing
+		head_add.x += pow(1.0 - ph, 3.0) * 5.0 * beat
+		head_add.z += sin(PI * fmod(beat_pos, 2.0)) * 2.5 * beat
 	var shake: float = c.shake
 	if shake > 0.01:
 		head_add += Vector3(sin(t * 41.0), sin(t * 37.0), 0) * shake * 1.5
@@ -335,9 +374,9 @@ func apply() -> void:
 	var head_r: float = c.head_r + head_add.z - sw * 1.6 * swy - look_cur.x * 3.0 * lw + wgt * 3.0
 	var Q := {}
 	# hips: weight shift / sway
-	var hip_rot := _q_euler_deg(0, c.hip_y + sw * 1.2 * swy + wgt * 4.0, c.hip_x - sw * 1.4 * swy + wgt * HIP_ROLL)
+	var hip_rot := _q_euler_deg(0, c.hip_y + sw * 1.2 * swy + wgt * 4.0, c.hip_x - sw * 1.4 * swy + wgt * HIP_ROLL + hip_r_add)
 	_set_rot("hips", hip_rot, Quaternion.IDENTITY, Q)
-	var hips_pos_off := Vector3(sw * 0.006 * swy + wgt * 0.016, -absf(wgt) * 0.005 - absf(c.knee) * 0.0011 - br * 0.0015 * breath + c.bob * sin(t * TAU * 2.0) * 0.01 + hop_y, 0)
+	var hips_pos_off := Vector3(sw * 0.006 * swy + wgt * 0.016, -absf(wgt) * 0.005 - absf(c.knee) * 0.0011 - br * 0.0015 * breath + c.bob * sin(t * TAU * 2.0) * 0.01 + hop_y + bounce_y, 0)
 	if idx.has("hips"):
 		skel.set_bone_pose_position(idx.hips, skel.get_bone_rest(idx.hips).origin + hips_pos_off)
 	_set_rot("spine", _q_euler_deg(lean * 0.35, tw * 0.3, side * 0.35), Q.get("hips", Quaternion.IDENTITY), Q)
@@ -365,7 +404,7 @@ func apply() -> void:
 	for s in ["l", "r"]:
 		var sign := 1.0 if s == "l" else -1.0
 		var swing: float = c.legs_swing * sin(leg_phase + (0.0 if s == "l" else PI)) * 22.0
-		var knee: float = c.knee + maxf(0.0, -swing) * 0.8
+		var knee: float = c.knee + knee_add + maxf(0.0, -swing) * 0.8
 		var st: float = c.stance - wgt * HIP_ROLL * sign     # z = sign*st: same counter-roll on both legs keeps them vertical
 		var free: bool = (wgt > 0.0 and s == "r") or (wgt < 0.0 and s == "l")
 		if free: knee += absf(wgt) * 17.0; st += sign * absf(wgt) * 2.5

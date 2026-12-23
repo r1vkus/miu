@@ -46,7 +46,7 @@ func mesh(m: Mesh, mat: Material, parent: Node3D, pos := Vector3.ZERO, rot := Ve
 
 func setup(r: Rig) -> void:
 	rig = r
-	_glasses(); _holo(); _magnifier(); _mug()
+	_glasses(); _holo(); _magnifier(); _mug(); _popcorn()
 	for k in items: items[k].node.visible = false
 	_hairclip()
 	_skirt()
@@ -126,6 +126,31 @@ func _mug() -> void:
 	var h := TorusMesh.new(); h.inner_radius = 0.012; h.outer_radius = 0.019
 	mesh(h, toon(CREAM), root, Vector3(0.037, 0, 0), Vector3(90, 0, 0))
 	_add("mug", root)
+
+# 23.12 YouTube: striped popcorn bucket (red / cream panels, a heap of puffs on top)
+func _popcorn() -> void:
+	var root := Node3D.new(); rig.skel.add_child(root)
+	var h := 0.088; var r0 := 0.038; var r1 := 0.052
+	var body := CylinderMesh.new(); body.bottom_radius = r0; body.top_radius = r1; body.height = h; body.radial_segments = 24
+	mesh(body, toon(CREAM), root)
+	var red := toon(Color("d9453b"), false)
+	var tilt := rad_to_deg(atan((r1 - r0) / h))
+	for i in 6:
+		var a := TAU * (float(i) + 0.25) / 6.0
+		var strip := BoxMesh.new(); strip.size = Vector3(0.023, h * 1.01, 0.003)
+		var rm := (r0 + r1) * 0.5 + 0.0012
+		var mi := mesh(strip, red, root, Vector3(sin(a) * rm, 0, cos(a) * rm))
+		mi.rotation = Vector3(0, a, 0); mi.rotate_object_local(Vector3.RIGHT, deg_to_rad(-tilt))
+	var rim := TorusMesh.new(); rim.inner_radius = r1 - 0.003; rim.outer_radius = r1 + 0.002; rim.rings = 24; rim.ring_segments = 6
+	mesh(rim, red, root, Vector3(0, h * 0.5, 0))
+	var puff := toon(Color("f8e6a8"))
+	var rng := RandomNumberGenerator.new(); rng.seed = 7
+	for i in 16:
+		var a := rng.randf() * TAU; var rr := sqrt(rng.randf()) * (r1 - 0.008)
+		var sp := SphereMesh.new(); var pr := rng.randf_range(0.009, 0.013); sp.radius = pr; sp.height = pr * 2.0
+		sp.radial_segments = 10; sp.rings = 6
+		mesh(sp, puff, root, Vector3(cos(a) * rr, h * 0.5 + 0.004 + (1.0 - rr / r1) * 0.016 + rng.randf() * 0.006, sin(a) * rr))
+	_add("popcorn", root)
 
 func want(list: Array) -> void:
 	for k in items: items[k].want = list.has(k) or (k == "glasses" and always_glasses)
@@ -409,6 +434,7 @@ func tick(dt: float, typing: float) -> void:
 			"laptop": _place_laptop(n, sc, typing)
 			"magnifier": _place_magnifier(n, sc)
 			"mug": _place_mug(n, sc)
+			"popcorn": _place_popcorn(n, sc)
 			"glasses": n.scale = Vector3.ONE * sc
 	holo_screen_mat.set_shader_parameter("alpha", clampf(items.laptop.s, 0.0, 1.0))
 	holo_keys_mat.set_shader_parameter("alpha", clampf(items.laptop.s, 0.0, 1.0))
@@ -447,6 +473,12 @@ func _place_magnifier(n: Node3D, sc: float) -> void:
 func _place_mug(n: Node3D, sc: float) -> void:
 	var lh := _skel_pos("l_hand"); var rh := _skel_pos("r_hand")
 	n.transform = Transform3D(Basis.IDENTITY, (lh + rh) * 0.5 + Vector3(0, 0.0, 0.03))
+	n.scale = Vector3.ONE * sc
+
+func _place_popcorn(n: Node3D, sc: float) -> void:
+	var lh := _skel_pos("l_hand"); var rh := _skel_pos("r_hand")
+	var p := lh.lerp(rh, 0.2) + Vector3(0, -0.005, 0.035)
+	n.transform = Transform3D(Basis.IDENTITY.rotated(Vector3.UP, 0.3), p)
 	n.scale = Vector3.ONE * sc
 
 # signature accessory: terracotta sparkle hair clip on her left bangs (always on)

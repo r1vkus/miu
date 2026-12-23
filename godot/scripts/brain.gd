@@ -110,7 +110,8 @@ func on_app(cat: String) -> void:
 	if cat in ["desktop", "other", "t3"] or prev == "": return
 	last_activity = now
 	if cur == "sleep" or cur == "bored": set_transient("wake", 1.3); app.rig.hop(0.025, 0.28); return
-	var busy := working(base_emo) or waiting.size() > 0 or (transient != "" and now < transient_until)
+	var did: bool = app.vibe != null and app.vibe.on_app(cat)        # 23.12: Discord -> she cranes over to see (body only)
+	var busy := working(base_emo) or waiting.size() > 0 or (transient != "" and now < transient_until and not did)
 	if busy or not APP_TALK.has(cat): return
 	if now - last_app_say < 90.0 or now - float(app_said.get(cat, -1e9)) < 1200.0: return
 	if rng.randf() > APP_TALK[cat]: return
@@ -121,7 +122,7 @@ func on_app(cat: String) -> void:
 		"youtube", "lol": set_transient("huh", 1.8); app.fx.question()
 		"pz": set_transient("surprise", 1.2); app.fx.bang()
 		"music": set_transient("hum", 3.0)
-		_: set_transient("greet", 1.4)
+		_: if not did: set_transient("greet", 1.4)
 
 # long stretches in one app: break reminder for work, gentle lock-in nudge for YouTube
 func app_tick() -> void:
@@ -338,6 +339,7 @@ func update(dt: float, activity := "") -> String:
 	for s in waiting.keys():
 		if now - waiting[s] > 900.0: waiting.erase(s)
 	var is_waiting := waiting.size() > 0
+	var vb: String = app.vibe.pick(dt) if app.vibe != null else ""      # 23.12: music / typing / YouTube / Studio (vibe.gd)
 	if working(base_emo) and now - last_event > 150.0: base_emo = "idle"
 	var emo: String
 	if forced != "": emo = forced
@@ -345,6 +347,7 @@ func update(dt: float, activity := "") -> String:
 	elif activity != "": emo = activity
 	elif transient != "" and now < transient_until: emo = transient
 	elif is_waiting: emo = "waiting"
+	elif vb != "": emo = vb
 	elif base_emo != "idle": emo = base_emo
 	else:
 		transient = ""
@@ -405,6 +408,7 @@ func continuous(emo: String, dt: float, is_waiting: bool) -> void:
 		match emo:
 			"sleep": app.fx.zzz(); fx_timer = 1.2
 			"hum", "giggle": app.fx.note(); fx_timer = 0.8
+			"dance", "groove": app.fx.note(); fx_timer = rng.randf_range(1.2, 2.2)
 			"happy", "commit": app.fx.sparkles(2); fx_timer = 0.4
 			"done": app.fx.sparkles(1); fx_timer = 0.5
 			"pet": app.fx.heart(1); fx_timer = 0.6
@@ -426,12 +430,12 @@ func continuous(emo: String, dt: float, is_waiting: bool) -> void:
 		if emo == "night" or emo == "idle": set_transient("yawn", 2.3)
 
 func look(emo: String) -> void:
-	var free := emo in ["idle", "night", "greet", "huh", "surprise", "waiting", "bored", "drag", "hum", "wake", "done", "subagent", "error"]
+	var free := emo in ["idle", "night", "greet", "huh", "surprise", "waiting", "bored", "drag", "hum", "wake", "done", "subagent", "error", "watch"]
 	if not free: return
 	if app.cursor_recent():
 		app.rig.look_target = app.cursor_dir()
-	elif emo == "idle" or emo == "night":
-		var watch: bool = app_cat in CREATIVE or app_cat in ["youtube", "roblox", "pz", "lol"]
+	elif emo == "idle" or emo == "night" or emo == "watch":
+		var watch: bool = app_cat in CREATIVE or app_cat in ["youtube", "roblox", "pz", "lol", "discord"]
 		if now > next_saccade:
 			next_saccade = now + rng.randf_range(1.4, 4.0)
 			sac = Vector2(rng.randf_range(-0.45, 0.45), rng.randf_range(-0.25, 0.25))

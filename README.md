@@ -6,6 +6,7 @@ Mała dziewczyna 3D, która stoi na twoim pulpicie, żyje własnym życiem i mo�
 
 - **klik = rozmowa**: odpowiadasz, klikając gotowe odpowiedzi; są też minigry (papier-kamień-nożyce, zgadnij liczbę),
 - reaguje na to, co robisz (edytor, gra, YouTube, muzyka…), patrzy w stronę aktywnego okna i siada na jego krawędzi,
+- „Żywe reakcje”: tańczy przy Spotify, stuka razem z tobą w edytorze, ogląda YouTube'a z popcornem, zerka na Discorda,
 - można ją przeciągnąć, rzucić i potrząsnąć; nudzi się i zasypia, rano wita, w nocy ziewa i każe iść spać,
 - tryb skupienia 25/50 min i przypomnienia (przerwa, sen, własne),
 - stroje do wyboru (motywy Claude, ChatGPT, Gemini, DeepSeek, Qwen, Grok i inne), przy zmianie przebiera się z obrotem.
@@ -45,7 +46,8 @@ Czarną anime-kreskę wyłączysz w Wygląd → „Czarny kontur jak w anime”.
 ## Prywatność
 
 Zero internetu i zero telemetrii. Apka wie tylko, jakiego rodzaju program masz na wierzchu (np. „edytor”, „gra”),
-nigdy tytułów okien. Rozmowa zostaje na dysku, „Zapomnij” ją kasuje.
+nigdy tytułów okien. „Żywe reakcje” biorą jeszcze tylko czas od ostatniego ruchu myszy/klawiatury (to samo, co wygaszacz
+ekranu) i to, czy jest uruchomiony program do muzyki. Nie czyta, które klawisze wciskasz, i nie słucha dźwięku. Rozmowa zostaje na dysku, „Zapomnij” ją kasuje.
 
 ## Odinstalowanie
 

@@ -10,7 +10,7 @@ var ROOT := ""          # towarzyszka/ folder
 var DATA := ""
 var settings := {"x": -1, "y": -1, "scale": 1.0, "quiet": true, "sound": false, "hidden": false,
 	"tasks_today": 0, "tasks_date": "", "last_greet": "", "model": "",
-	"apps": true, "okna": true, "rzut": true, "przypomnienia": true, "wlosy": "auto", "provider": "claude", "prov_lock": "", "theme_v": 0, "gadatliwosc": 2, "osobowosc": "iskra", "kontur": true, "reminders": [], "uszka": false, "choker": true, "loki": false, "pletwy": false, "opaska": false, "fartuszek": false, "ogon": false, "eko": false, "koszulka": "krem", "spodniczka": "grafit", "nogi": "czarne", "sluchawki": false, "kokarda": false, "okulary": false, "rekawy": true, "stroj": "auto", "stats": {}, "stats_prev": {}}
+	"apps": true, "aktywnosc": true, "okna": true, "rzut": true, "przypomnienia": true, "wlosy": "auto", "provider": "claude", "prov_lock": "", "theme_v": 0, "gadatliwosc": 2, "osobowosc": "iskra", "kontur": true, "reminders": [], "uszka": false, "choker": true, "loki": false, "pletwy": false, "opaska": false, "fartuszek": false, "ogon": false, "eko": false, "koszulka": "krem", "spodniczka": "grafit", "nogi": "czarne", "sluchawki": false, "kokarda": false, "okulary": false, "rekawy": true, "stroj": "auto", "stats": {}, "stats_prev": {}}
 
 var screen: SubViewport
 var view: TextureRect
@@ -27,6 +27,7 @@ var face := Face.new()
 var fx: Fx
 var bubble: Bubble
 var brain: Brain
+var vibe: Vibe
 var font: Font
 var lines := {}
 var line_last := {}
@@ -293,6 +294,7 @@ func build_scene() -> void:
 	apply_outfit()
 	update_ink()
 	brain = Brain.new(self)
+	vibe = Vibe.new(self)
 	brain.tasks_today = int(settings.tasks_today); brain.tasks_date = settings.tasks_date; brain.last_greet = settings.last_greet
 	brain.stats = settings.stats if typeof(settings.stats) == TYPE_DICTIONARY else {}
 	brain.stats_prev = settings.stats_prev if typeof(settings.stats_prev) == TYPE_DICTIONARY else {}
@@ -365,6 +367,8 @@ func send_dock() -> void:
 	# 21.12: also repeat hide/show: a one-off "hide" sent before the helper was listening (game already running at start) got lost,
 	# so she stayed on screen as a frozen picture during the game
 	helper_udp.put_packet(("hide" if game_on or settings.hidden else "show").to_utf8_buffer())
+	# 23.12: "ms since the last input" (GetLastInputInfo, no keys) only while the switch is on; helper stops 12 s after the last "act1"
+	helper_udp.put_packet(("act1" if settings.apps and settings.get("aktywnosc", true) and not game_on and not settings.hidden and not hidden_fs else "act0").to_utf8_buffer())
 
 # ---------------------------------------------------------------- tray / menu
 func setup_tray() -> void:
@@ -491,8 +495,9 @@ func apply_set(k: String, v) -> void:
 	match k:
 		"scale": set_scale_pct(clampi(int(v), 50, 300))
 		"hidden": if bool(v) != bool(settings.hidden): toggle_hidden()
-		"quiet", "sound", "apps", "okna", "rzut", "przypomnienia", "kontur":
+		"quiet", "sound", "apps", "aktywnosc", "okna", "rzut", "przypomnienia", "kontur":
 			settings[k] = bool(v)
+			if k == "apps" or k == "aktywnosc": send_dock()
 			if k == "quiet": settings.gadatliwosc = 0 if settings.quiet else maxi(2, int(settings.gadatliwosc))
 			save_settings()
 			if k == "okna" and not settings.okna and perch != "": leave_perch()
@@ -859,6 +864,10 @@ func click_zone() -> String:
 	if local.y > hips.y + 6.0 and local.y < feet_screen().y - 40.0: return "skirt"
 	return ""
 
+# her head in desktop pixels
+func head_screen_abs() -> Vector2:
+	return Vector2(get_window().position) + view.position + head_screen() * float(settings.scale) * view.scale.x
+
 func head_top_screen() -> Vector2:
 	return _proj(rig.skel.get_bone_global_pose(rig.idx.head).origin + Vector3(0, 0.29, 0.0))
 
@@ -1019,6 +1028,9 @@ func poll_udp() -> void:
 			if txt != "": bubble.show_text(txt, 3); brain.last_activity = brain.now; brain.set_transient("greet", 1.6)
 			continue
 		if ev == "_win": fgwin = j; continue
+		if ev == "_act":
+			if vibe: vibe.on_act(j)
+			continue
 		if ev == "_app":
 			fg_center = Vector2(float(j.get("x", 0)), float(j.get("y", 0)))
 			if settings.apps: brain.on_app(String(j.get("v", "")))
@@ -1082,7 +1094,7 @@ func screen_rect_at(p: Vector2) -> Rect2i:
 
 func win_ok(wd: Dictionary) -> bool:
 	if wd.is_empty() or int(wd.get("z", 1)) != 0: return false
-	if brain and brain.app_cat in ["lol", "pz", "roblox", "youtube"]: return false     # never sit on games / videos
+	if brain and brain.app_cat in ["lol", "pz", "roblox"]: return false     # never sit on games (23.12: YouTube yes, she watches with you)
 	var l := float(wd.l); var r := float(wd.r); var top := float(wd.t)
 	if r - l < 420.0 or float(wd.b) - top < 200.0: return false
 	var sr := screen_rect_at(Vector2((l + r) * 0.5, top + 8.0))
@@ -1179,7 +1191,7 @@ func windows_tick(dt: float) -> void:
 			perch_lost = 0.0
 			if t > next_sit_micro:
 				next_sit_micro = t + rng.randf_range(9.0, 20.0)
-				if brain.base_emo == "idle" and (brain.transient == "" or brain.now > brain.transient_until):
+				if brain.base_emo == "idle" and (brain.transient == "" or brain.now > brain.transient_until) and (vibe == null or vibe.showing == ""):     # 23.12: not over typing / popcorn
 					var pick: String = ["peek", "peek", "kick", "lookL", "lookR", "hop", "hop"][rng.randi() % 7]
 					if pick == "hop":         # a little hop along the edge
 						var d := rng.randf_range(0.18, 0.4) * (1.0 if perch_fx < 0.5 else -1.0)
@@ -1337,7 +1349,7 @@ func write_status() -> void:
 	var mem := OS.get_static_memory_usage() / 1048576.0
 	var o := {"time": Time.get_time_string_from_system(), "emo": emo, "hidden_fs": hidden_fs, "hidden": settings.hidden,
 		"fps_cap": Engine.max_fps, "fps": Engine.get_frames_per_second(), "frames": frames,
-		"app": brain.app_cat, "perch": perch, "reloads": brain.reloads, "bubble": bubble.text if bubble.busy() else "", "provider": eff_provider(), "pres": snappedf(pres, 0.01), "notice": notice.get("text", ""), "queue": notices.size(), "hit": hit_sent, "menu": quick != null and is_instance_valid(quick), "badge": current_badge(), "wsize": [get_window().size.x, get_window().size.y, view.size.x, view.size.y, screen.size.x, screen.size.y, get_window().get_visible_rect().size.x], "win": [fgwin.get("l"), fgwin.get("t"), fgwin.get("r"), fgwin.get("b"), fgwin.get("z")], "pos": [get_window().position.x, get_window().position.y], "tasks": brain.tasks_today, "static_mb": snappedf(mem, 0.1), "vram_mb": [int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0)], "frame_ms": snappedf(frame_ms, 0.01)}
+		"app": brain.app_cat, "perch": perch, "reloads": brain.reloads, "bubble": bubble.text if bubble.busy() else "", "provider": eff_provider(), "pres": snappedf(pres, 0.01), "notice": notice.get("text", ""), "queue": notices.size(), "hit": hit_sent, "menu": quick != null and is_instance_valid(quick), "badge": current_badge(), "wsize": [get_window().size.x, get_window().size.y, view.size.x, view.size.y, screen.size.x, screen.size.y, get_window().get_visible_rect().size.x], "win": [fgwin.get("l"), fgwin.get("t"), fgwin.get("r"), fgwin.get("b"), fgwin.get("z")], "pos": [get_window().position.x, get_window().position.y], "tasks": brain.tasks_today, "static_mb": snappedf(mem, 0.1), "vram_mb": [int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0)], "frame_ms": snappedf(frame_ms, 0.01), "vibe": vibe.status() if vibe else []}
 	var f := FileAccess.open(DATA.path_join("status3d.json"), FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(o))
 
@@ -1393,6 +1405,8 @@ func run_render(args: PackedStringArray) -> void:
 		return
 	if args.has("--chat"):
 		await render_chat(out, args); return
+	if args.has("--vibetest"):
+		vibe_test(); return
 	if args.has("--panel"):
 		await render_panel(out); return
 	if args.has("--morph"):
@@ -1442,6 +1456,60 @@ func render_one(out: String, e: String, suffix: String) -> void:
 			await RenderingServer.frame_post_draw
 		screen.get_texture().get_image().save_png(out.path_join("emo_%s%s.png" % [e, suffix]))
 		print("saved ", e, " seat ", seat_px() / float(settings.scale) * Vector2(screen.size) / Vector2(BASE))
+
+# 23.12 logic check of vibe.gd: fake helper packets, step the brain, print what she does (no window, no helper)
+func vibe_test() -> void:
+	vibe.test = true
+	var fixed := 1.0 / 30.0
+	var res := []
+	var run := func(secs: float, idle: float, still := true) -> String:
+		var acc := 1.0
+		for i in int(secs / fixed):
+			acc += fixed
+			if acc >= 1.0: acc = 0.0; vibe.on_act({"i": idle})
+			t += fixed
+			if still: cursor_moved_at = minf(cursor_moved_at, t - 5.0)
+			else: cursor_moved_at = t
+			step(fixed)
+		return emo
+	brain.app_cat = "other"; brain.app_since = brain.now
+	run.call(3.0, 60000.0)
+	brain.app_cat = "music"; brain.app_since = brain.now
+	res.append(["Spotify in front -> dance", run.call(4.0, 60000.0), "dance"])
+	res.append(["  nodding layer on", str(rig.beat > 0.5), "true"])
+	brain.app_cat = "other"; vibe.music_open = false
+	res.append(["music app closed (7 s) -> no dance", run.call(7.0, 60000.0), "!dance"])
+	vibe.music_open = true
+	res.append(["music app in the background -> calm at first", run.call(10.0, 60000.0), "!dance"])
+	vibe.music_open = false; run.call(6.0, 60000.0)
+	brain.app_cat = "studio"; brain.app_since = brain.now
+	res.append(["Studio, busy, mouse resting -> types", run.call(4.0, 300.0), "code"])
+	res.append(["Studio, mouse moving -> stops typing", run.call(4.0, 300.0, false), "!code"])
+	run.call(40.0, 300.0)
+	res.append(["  still typing after 40 s", emo, "code"])
+	run.call(3.0, 3000.0)
+	res.append(["pause of 8 s+ after it -> stretch", run.call(1.5, 9000.0), "stretch"])
+	brain.transient_until = brain.now
+	brain.app_cat = "youtube"; brain.app_since = brain.now - 10.0
+	res.append(["YouTube -> popcorn", run.call(2.0, 60000.0), "watch"])
+	res.append(["  popcorn prop out", str(props.items.popcorn.want), "true"])
+	brain.app_cat = "other"; run.call(2.0, 60000.0)
+	fg_center = head_screen_abs() + Vector2(900, 0)
+	brain.app_cat = "browser"; brain.on_app("discord")
+	res.append(["Discord to the right -> cranes over", run.call(0.5, 60000.0), "spyL"])
+	brain.transient_until = brain.now
+	brain.app_cat = "studio"; brain.app_since = brain.now; vibe.creative_secs = Vibe.COCOA_AFTER - 1.0
+	res.append(["45 min in Studio -> cocoa", run.call(2.0, 60000.0), "cocoa"])
+	brain.transient_until = brain.now
+	settings.aktywnosc = false; brain.app_cat = "music"
+	res.append(["switch off: Spotify -> nothing", run.call(4.0, 300.0), "!dance"])
+	var bad := 0
+	for r in res:
+		var want: String = r[2]
+		var ok: bool = (r[1] != want.substr(1)) if want.begins_with("!") else r[1] == want
+		if not ok: bad += 1
+		print("VIBE %s %s: %s (want %s)" % ["OK " if ok else "BAD", r[0], r[1], want])
+	print("VIBE bad: ", bad)
 
 # Draw tray portraits from the same dressed rig as the desktop window.
 func render_avatars(out: String) -> void:
@@ -1510,6 +1578,7 @@ func render_frames(out: String, list: Array) -> void:
 # ---------------------------------------------------------------- talking with her (chat.gd + chatbox.gd), opened by a click
 var chat: Chat
 var chatbox: ChatBox
+func menu_open() -> bool: return (quick != null and is_instance_valid(quick)) or (panel != null and is_instance_valid(panel))
 func talking() -> bool: return chatbox != null and is_instance_valid(chatbox) and not chatbox.is_queued_for_deletion()
 func open_chat() -> void:
 	if talking(): chatbox.queue_free(); return                        # the same click closes it
@@ -1619,18 +1688,25 @@ func game_tick(dt: float) -> void:
 	if game_check > 0.0: return
 	if game_thread != null:
 		if game_thread.is_alive(): return
-		var on: bool = game_thread.wait_to_finish()
+		var r: Array = game_thread.wait_to_finish()
+		var on: bool = r[0]
+		if vibe: vibe.music_open = r[1]
 		game_thread = null; game_check = 4.0
 		if on != game_on: set_game(on)
 		return
 	game_thread = Thread.new(); game_thread.start(scan_games)
 
-func scan_games() -> bool:
+const MUSIC_EXE := ["spotify.exe", "tidal.exe", "deezer.exe", "applemusic.exe", "itunes.exe", "musicbee.exe", "foobar2000.exe", "aimp.exe", "winamp.exe",
+	"amazon music.exe", "youtube music.exe", "youtube music desktop app.exe"]
+func scan_games() -> Array:
 	var out := []
 	OS.execute("tasklist", ["/NH", "/FO", "CSV"], out, true)
 	var s: String = String(out[0]).to_lower() if out.size() > 0 else ""
 	# 22.12: + Project Zomboid (with native fps she'd eat its frames)
-	return s.contains("\"robloxplayerbeta.exe\"") or s.contains("\"league of legends.exe\"") or s.contains("\"projectzomboid64.exe\"") or s.contains("\"projectzomboid32.exe\"")
+	var game := s.contains("\"robloxplayerbeta.exe\"") or s.contains("\"league of legends.exe\"") or s.contains("\"projectzomboid64.exe\"") or s.contains("\"projectzomboid32.exe\"")
+	var music := false                           # 23.12: a music app is open (vibe.gd); only process names, like the game check
+	for m in MUSIC_EXE: if s.contains("\"" + m + "\""): music = true; break
+	return [game, music]
 
 func set_game(on: bool) -> void:
 	game_on = on

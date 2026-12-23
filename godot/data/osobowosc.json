@@ -507,6 +507,18 @@
    "No chyba cię coś boli.",
    "Nie ma mowy.",
    "Puszczaj, bo krzyczę."
+  ],
+  "typing_stop": [
+   "Uff, aż mi palce zdrętwiały.",
+   "Już? Myślałam, że piszesz książkę.",
+   "Dobra, to ja się rozciągnę.",
+   "Ale się napisaliśmy."
+  ],
+  "cocoa_bring": [
+   "Masz kakao, należy ci się.",
+   "Zrobiłam kakao, tylko nie wylej na klawiaturę.",
+   "Przerwa na kakao, sama robiłam.",
+   "Kakao dla ciebie, uważaj, gorące."
   ]
  }
 }

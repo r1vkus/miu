@@ -4,6 +4,7 @@
 // - keeps it topmost without activating; tells Godot the state over UDP 127.0.0.1:47391 ({"e":"_fs","v":0|1})
 // - tells Godot which KIND of app is in the foreground ({"e":"_app","v":"studio","x":..,"y":..}) so Iskra can react;
 //   only a category computed here from the process name (+ "YouTube" in a browser title) leaves this process, never titles
+// - while Iskra's "Żywe reakcje" is on: how many ms since the last keyboard/mouse input (GetLastInputInfo), nothing more
 // - reports the foreground window rectangle ({"e":"_win","h":id,"l","t","r","b","z":maximized}) so Iskra can sit on its top edge
 // - listens on 127.0.0.1:47393 for "hide" / "show" (user menu), "flash" (blink the T3 Code taskbar button when Claude
 //   finished or waits) and "focus" (user clicked Iskra while Claude waits: bring the T3 Code window to the front) ; exits when the Godot process exits
@@ -172,12 +173,14 @@ static unsafe class Helper
             case "discord": return "discord";
             case "leagueclientux": case "leagueclient": case "league of legends": case "riotclientux": return "lol";
             case "projectzomboid64": case "projectzomboid32": return "pz";
-            case "spotify": return "music";
+            case "spotify": case "tidal": case "deezer": case "applemusic": case "itunes": case "musicbee": case "foobar2000": case "aimp":
+            case "winamp": case "amazon music": case "youtube music": case "youtube music desktop app": return "music";
             case "windowsterminal": case "cmd": case "powershell": case "pwsh": case "wezterm-gui": case "alacritty": return "term";
             case "chrome": case "msedge": case "firefox": case "opera": case "brave": case "vivaldi": case "librewolf":
             {
                 char* b = stackalloc char[256]; int k = GetWindowTextW(fg, b, 256);
-                return new string(b, 0, k).Contains("YouTube") ? "youtube" : "browser";
+                string t = new string(b, 0, k);              // read here, never sent: only the category below leaves
+                return t.Contains("YouTube Music") ? "music" : t.Contains("YouTube") ? "youtube" : "browser";
             }
         }
         if (n.StartsWith("godot")) return "godot";
@@ -194,6 +197,19 @@ static unsafe class Helper
         var m = MonitorFromWindow(h, 2);
         var mi = new MONITORINFO { cbSize = sizeof(MONITORINFO) };
         GetMonitorInfoW(m, ref mi); r = mi.rcMonitor; return m;
+    }
+
+    // ---------------------------------------------------------------- activity (23.12): only "is the user doing something"
+    // GetLastInputInfo = the time of the last keyboard/mouse input anywhere (the same thing the screen saver uses). No keys, no
+    // sound, nothing about what was pressed; only while Godot keeps saying "act1" (setting on), sent only to 127.0.0.1.
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO li);
+    [StructLayout(LayoutKind.Sequential)] struct LASTINPUTINFO { public uint cbSize, dwTime; }
+    static long actAt = -100000;                       // last "act1" (TickCount64); off after 12 s without one
+    static bool ActOn => Environment.TickCount64 - Interlocked.Read(ref actAt) < 12000;
+    static int IdleMs()
+    {
+        var li = new LASTINPUTINFO { cbSize = 8 };
+        return GetLastInputInfo(ref li) ? Math.Max(0, (int)((uint)Environment.TickCount - li.dwTime)) : -1;
     }
 
     static int Main(string[] args)
@@ -227,7 +243,9 @@ static unsafe class Helper
                         else if (s == "hit1") SetHit(true);
                         else if (s == "hit0") SetHit(false);
                         else if (s == "peek1") peek = true;
-                        else if (s == "peek0") peek = false; }
+                        else if (s == "peek0") peek = false;
+                        else if (s == "act1") Interlocked.Exchange(ref actAt, Environment.TickCount64);
+                        else if (s == "act0") Interlocked.Exchange(ref actAt, -100000); }
                     catch { Thread.Sleep(200); }
                 }
             }) { IsBackground = true }.Start();
@@ -336,6 +354,11 @@ static unsafe class Helper
                     SetWindowPos(hwnd, TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
                 }
                 if ((ex & LAYERED) == 0) SetLayeredWindowAttributes(hwnd, 0, 255, 2);
+            }
+            if (ActOn && tick % 2 == 0)                                               // ~0.8 s: ms since the last input, nothing else
+            {
+                var am = Encoding.UTF8.GetBytes("{\"e\":\"_act\",\"i\":" + IdleMs() + "}");
+                try { udp.Send(am, am.Length, dst); } catch { }
             }
             bool fs = false;
             try
