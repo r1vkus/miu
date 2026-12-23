@@ -271,7 +271,7 @@ func _answer(out: String) -> void:
 func _failed(why: String) -> void:
 	busy = false
 	var t := "Coś mi się zacięło w głowie. Napisz jeszcze raz."
-	if why == "brak modelu": t = "Żeby gadać własnymi słowami, potrzebuję modelu AI. Włączysz go w Ustawienia, Zachowanie. Na razie mam przyciski."
+	if why == "brak modelu": t = "Nie mam wgranego modelu AI, więc na razie gadam z przycisków. Jak go wgrać, jest w README."
 	elif why == "gra": t = "Grasz, to nie kradnę ci karty. Pogadamy po grze, a teraz mam przyciski."
 	elif why == "czas": t = "Za długo myślę. Spróbuj jeszcze raz za chwilę."
 	_her(t, "pout"); options = [["Zagrajmy", "!gry"], ["Inny temat", "!temat"]]; changed.emit()
