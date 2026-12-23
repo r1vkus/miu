@@ -67,6 +67,15 @@ var beat := 0.0
 var beat_target := 0.0
 var seated := 0.0                   # 0..1 sitting on a window edge: legs forward + dangling, whatever the emotion
 var seated_cur := 0.0
+# 24.12 (user: "chujowo ona siedzi na tym oknie"): from the front a straight sit looked like standing in mid-air. On an edge she
+# now turns ~3/4 (thighs show), face still to you, leans back a touch on hands planted on the edge, shins a bit forward.
+var seat_turn := 32.0               # deg, sign = which way the knees point (main: toward the middle of the window)
+var seat_turn_cur := 32.0           # eased: hopping along the edge turns her round, never snaps
+var seat_hands := 0.0               # 1 = hands free to rest on the edge (calm emotions); main sets it
+var seat_hands_cur := 0.0
+const PLANT_UA := Vector3(0.55, -1.0, -0.35)
+const PLANT_LA := Vector3(0.15, -1.0, -0.08)
+const PLANT_HAND := Vector3(75, 0, -6)
 var weight_side := 1.0              # contrapposto: which leg carries the weight (+1 = her left); flips now and then
 var weight_cur := 0.0
 var weight_flip_at := 9.0
@@ -207,6 +216,8 @@ func tick(dt: float) -> void:
 		for k in cur: _spring(k, dt / sub)
 	look_cur = look_cur.lerp(look_target, 1.0 - exp(-dt * 9.0))
 	seated_cur = move_toward(seated_cur, seated, dt * 3.0)
+	seat_hands_cur = move_toward(seat_hands_cur, seat_hands * seated, dt * 2.5)
+	seat_turn_cur = move_toward(seat_turn_cur, seat_turn, dt * 80.0)
 	if t > weight_flip_at: weight_flip_at = t + randf_range(7.0, 18.0); weight_side = -weight_side
 	weight_cur = lerpf(weight_cur, weight_side * float(cur.get("weight", 0.0)), 1.0 - exp(-dt * 2.2))
 	gesture_t += dt
@@ -364,17 +375,20 @@ func apply() -> void:
 	# -------- spine & head
 	var breath: float = c.breath
 	var swy: float = c.sway
-	var lean: float = c.lean + br * 0.6 * breath + lean_add
+	var turn := seat_turn_cur * seated_cur * seated_cur
+	var hands := smoothstep(0.0, 1.0, seat_hands_cur)
+	c.hip_y *= 1.0 - seated_cur; c.twist *= 1.0 - seated_cur          # the pose's own body turn would fight the edge turn
+	var lean: float = c.lean + br * 0.6 * breath + lean_add - 4.0 * hands
 	var wgt: float = weight_cur * (1.0 - seated_cur)
 	var side: float = c.side + sw * 1.1 * swy + side_add - wgt * 3.0
-	var tw: float = c.twist + sin(t * TAU / 9.0) * 1.2 * swy
+	var tw: float = c.twist + sin(t * TAU / 9.0) * 1.2 * swy - turn * 0.65     # chest turns most of the way back
 	var lw: float = c.look_w
 	var head_p: float = c.head_p - br * 0.6 * breath + head_add.x - look_cur.y * 9.0 * lw
-	var head_y: float = c.head_y + head_add.y + look_cur.x * 16.0 * lw
+	var head_y: float = c.head_y + head_add.y + look_cur.x * 16.0 * lw - turn * 0.35   # face stays on you
 	var head_r: float = c.head_r + head_add.z - sw * 1.6 * swy - look_cur.x * 3.0 * lw + wgt * 3.0
 	var Q := {}
 	# hips: weight shift / sway
-	var hip_rot := _q_euler_deg(0, c.hip_y + sw * 1.2 * swy + wgt * 4.0, c.hip_x - sw * 1.4 * swy + wgt * HIP_ROLL + hip_r_add)
+	var hip_rot := _q_euler_deg(0, c.hip_y + turn + sw * 1.2 * swy + wgt * 4.0, c.hip_x - sw * 1.4 * swy + wgt * HIP_ROLL + hip_r_add)
 	_set_rot("hips", hip_rot, Quaternion.IDENTITY, Q)
 	var hips_pos_off := Vector3(sw * 0.006 * swy + wgt * 0.016, -absf(wgt) * 0.005 - absf(c.knee) * 0.0011 - br * 0.0015 * breath + c.bob * sin(t * TAU * 2.0) * 0.01 + hop_y + bounce_y, 0)
 	if idx.has("hips"):
@@ -393,12 +407,16 @@ func apply() -> void:
 		var parent_q: Quaternion = Q.get(s + "_sh", chest_q)
 		var ua_dir: Vector3 = (c[s + "_ua"] as Vector3) + (l_ua_add if s == "l" else r_ua_add)
 		var la_dir: Vector3 = (c[s + "_la"] as Vector3) + (l_la_add if s == "l" else r_la_add)
+		if hands > 0.0:                               # palms on the edge beside her hips
+			ua_dir = ua_dir.lerp(Vector3(PLANT_UA.x * sign, PLANT_UA.y, PLANT_UA.z), hands)
+			la_dir = la_dir.lerp(Vector3(PLANT_LA.x * sign, PLANT_LA.y, PLANT_LA.z), hands)
 		ua_dir.x += sign * br * 0.01 * breath
 		_aim(s + "_ua", s + "_la", chest_q * ua_dir, parent_q, 0.0, Q)
 		_aim(s + "_la", s + "_hand", chest_q * la_dir, Q[s + "_ua"], c[s + "_tw"], Q)
 		var hv: Vector3 = (c[s + "_hand"] as Vector3) + (l_hand_add if s == "l" else r_hand_add)
+		if hands > 0.0: hv = hv.lerp(PLANT_HAND, hands)
 		_set_rot(s + "_hand", _q_euler_deg(hv.x, hv.y * sign, hv.z * sign), Q[s + "_la"], Q)
-		_fingers(s, c[s + "_curl"], c[s + "_thumb"], Q.get(s + "_hand", Quaternion.IDENTITY), c[s + "_ix"], c[s + "_md"])
+		_fingers(s, lerpf(c[s + "_curl"], 0.15, hands), c[s + "_thumb"], Q.get(s + "_hand", Quaternion.IDENTITY), c[s + "_ix"], c[s + "_md"])
 	# -------- legs
 	var hip_q: Quaternion = Q.get("hips", Quaternion.IDENTITY)
 	for s in ["l", "r"]:
@@ -410,9 +428,11 @@ func apply() -> void:
 		if free: knee += absf(wgt) * 17.0; st += sign * absf(wgt) * 2.5
 		var sit: float = maxf(c.sit, seated_cur) * 84.0
 		var dangle: float = maxf(c.dangle, seated_cur) * sin(t * TAU * 0.8 + (0.0 if s == "l" else PI * 0.75)) * 13.0
-		if sit > 1.0: knee *= 0.3; swing *= 0.4; st = st * 0.4 + 3.0
+		if sit > 1.0: knee *= 0.3; swing *= 0.4; st = st * 0.4 + 3.0 * (1.0 - seated_cur * 0.8)    # on an edge: knees together
 		_set_rot(s + "_ul", _q_euler_deg(-knee * 0.5 + swing - sit, -c.toe_in * sign, sign * st), hip_q, Q)
-		_set_rot(s + "_ll", _q_euler_deg(knee + sit * 0.88 + dangle, 0, 0), Q[s + "_ul"], Q)
+		var near: bool = (s == "l") == (seat_turn_cur > 0.0)            # one shin tucked back, one forward: not two parallel sticks
+		var shin := lerpf(0.88, 0.92 if near else 0.66, seated_cur)
+		_set_rot(s + "_ll", _q_euler_deg(knee + sit * shin + dangle, 0, 0), Q[s + "_ul"], Q)
 		_set_rot(s + "_foot", _q_euler_deg(-knee * 0.5 + absf(swing) * 0.3 * c.legs_swing, 0, -sign * st), Q[s + "_ll"], Q)
 	# -------- eyes
 	for e in ["l_eye", "r_eye"]:

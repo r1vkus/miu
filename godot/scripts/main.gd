@@ -894,6 +894,7 @@ func say(cat: String, prio: int, n: int, proj: String) -> void:
 # ---------------------------------------------------------------- emotion
 func on_emotion(e: String) -> void:
 	emo = e
+	if render_mode and rig.seated > 0.0: rig.seat_hands = 1.0 if e in SEAT_HANDS else 0.0; rig.seat_hands_cur = rig.seat_hands
 	emo_def = Emo.get_def(e)
 	rig.set_pose(emo_def.get("pose", {}), emo_def.get("stiff", 13.0))
 	face.set_expr(emo_def.get("face", "soft"))
@@ -1218,7 +1219,11 @@ func hop_perch(fx: float) -> void:
 	jump_from = Vector2(get_window().position); jump_t = 0.0; jump_home = false; perch = "jump"
 	rig.seated = 0.0; jump_to = perch_pos(fgwin)
 
+const SEAT_HANDS := ["idle", "night", "lookL", "lookR", "hum", "kick", "sleep", "bored", "huh", "groove", "bubble"]
 func windows_tick(dt: float) -> void:
+	# sitting on an edge: knees toward the middle of the window, hands on the edge when the emotion doesn't need them
+	rig.seat_turn = 32.0 if perch_fx < 0.5 else -32.0
+	rig.seat_hands = 1.0 if emo in SEAT_HANDS else 0.0
 	var w := get_window()
 	var pos := Vector2(w.position)
 	if perch != "sit": ride_prev = Vector2.INF; ride_vel = Vector2.ZERO; ride_acc = Vector2.ZERO; ride_acc_t = 0.0
@@ -1480,6 +1485,8 @@ func run_render(args: PackedStringArray) -> void:
 		vibe_test(); return
 	if args.has("--t3test"):
 		t3_test(); return
+	if args.has("--sittest"):
+		sit_test(); return
 	if args.has("--panel"):
 		await render_panel(out); return
 	if args.has("--morph"):
@@ -1502,7 +1509,9 @@ func run_render(args: PackedStringArray) -> void:
 	var only := args.find("--only")
 	if only >= 0 and args.size() > only + 1: list = args[only + 1].split(",")
 	var suffix := ""
-	if args.has("--seated"): rig.seated = 1.0; rig.seated_cur = 1.0; suffix = "_sit"
+	if args.has("--seated"): rig.seated = 1.0; rig.seated_cur = 1.0; rig.seat_hands = 1.0; rig.seat_hands_cur = 1.0; suffix = "_sit"
+	var tu := args.find("--turn")
+	if tu >= 0 and tu + 1 < args.size(): rig.seat_turn = float(args[tu + 1]); rig.seat_turn_cur = rig.seat_turn
 	if args.has("--hairs"):
 		list = []
 		for hk in HAIR_ORDER: list.append(hk)
@@ -1583,6 +1592,34 @@ func vibe_test() -> void:
 		if not ok: bad += 1
 		print("VIBE %s %s: %s (want %s)" % ["OK " if ok else "BAD", r[0], r[1], want])
 	print("VIBE bad: ", bad)
+
+# --render --sittest: sitting on an edge (24.12 "chujowo ona siedzi"): turning round when she hops to the other half is
+# smooth, standing gets none of it, calm emotions plant the hands
+func sit_test() -> void:
+	var res := []
+	rig.seated = 1.0; rig.seated_cur = 1.0; rig.seat_turn = 32.0; rig.seat_turn_cur = 32.0
+	var step := 0.0
+	rig.seat_turn = -32.0
+	var prev := rig.seat_turn_cur
+	for i in 30:
+		rig.tick(1.0 / 30.0); step = maxf(step, absf(rig.seat_turn_cur - prev)); prev = rig.seat_turn_cur
+	res.append(["hop to the other half: turn per frame <= 3 deg", str(step <= 3.0), "true"])
+	res.append(["  and done within a second", str(is_equal_approx(rig.seat_turn_cur, -32.0)), "true"])
+	perch = "sit"; perch_fx = 0.2; on_emotion("idle"); windows_tick(0.0)
+	res.append(["left half: knees to the middle (+)", str(rig.seat_turn > 0.0), "true"])
+	res.append(["calm emotion: hands on the edge", str(rig.seat_hands), "1.0"])
+	emo = "code"; windows_tick(0.0)
+	res.append(["typing: hands stay on the keys", str(rig.seat_hands), "0.0"])
+	rig.seated = 0.0
+	for i in 30: rig.tick(1.0 / 30.0)
+	res.append(["standing again: no turn, no planted hands", str(rig.seated_cur == 0.0 and rig.seat_hands_cur == 0.0), "true"])
+	perch = ""
+	var bad := 0
+	for r in res:
+		var ok: bool = r[1] == r[2]
+		if not ok: bad += 1
+		print("SIT %s %s: %s (want %s)" % ["OK " if ok else "BAD", r[0], r[1], r[2]])
+	print("SIT bad: ", bad)
 
 # --render --t3test: T3 notices (t3feed.gd) without T3: glued bubbles, waiting out a game, "your move" sticky until a click
 func t3_test() -> void:
