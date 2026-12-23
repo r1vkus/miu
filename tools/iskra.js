@@ -17,6 +17,7 @@ switch (cmd) {
   case 'ask': msg = { e: '_set', k: 'ask', v: a || '' }; break;   // type into her chat (test), answer in data/rozmowa.json
   case 'emote': msg = { e: '_set', k: 'emote', v: a || '' }; break;   // kira nyan tehe jojo ninja fala serce ("" = random)
   case 'pos': msg = { e: '_set', k: 'pos', v: [+a, +b] }; break;
+  case 'cursor': msg = { e: '_set', k: 'cursor', v: a === 'off' || a === undefined ? 0 : [+a, +b] }; break;   // test: fake cursor position (real one never moves)
   case 'throw': msg = { e: '_set', k: 'throw', v: [+a, +b] }; break;
   case 'quit': msg = { e: '_quit' }; break;
   case 'summary': msg = { e: '_set', k: 'summary', v: 1 }; break;

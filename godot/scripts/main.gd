@@ -154,7 +154,7 @@ func presence_tick(dt: float) -> void:
 	elif before > 0.3 and pres <= 0.3 and not on:
 		pres_on = false
 		if not hidden_fs and not settings.hidden: fx.poof()
-	view.modulate.a = pres * pres * (3.0 - 2.0 * pres)
+	view.modulate.a = pres * pres * (3.0 - 2.0 * pres) * ghost_a
 	view.position = Vector2(0, pres_y())
 	var k := pres
 	var sc := 1.0
@@ -169,12 +169,48 @@ func presence_tick(dt: float) -> void:
 
 func gone() -> bool: return pres <= 0.0
 
+# 23.12 "usuwa się z drogi": cursor resting on her body (not the head: petting) for 0.45 s without a click -> she turns
+# see-through (35%) and lets the mouse through until the cursor leaves her window (+1 s). A quick click still opens the chat.
+const GHOST_AFTER := 0.45
+const GHOST_ALPHA := 0.35
+var ghost_on := false
+var ghost_a := 1.0
+var ghost_hover := 0.0
+var ghost_out := 0.0
+var ghost_told := false
+var ghost_block := false             # just clicked her: no fading until the cursor has left her body once
+var ghost_mp := Vector2.ZERO
+var fake_mp := Vector2.ZERO          # test hook (apply_set "cursor"): pretend the cursor is here, never moves the real one
+var fake_on := false
+var fake_until := 0.0
+
+func ghost_reset() -> void:
+	ghost_on = false; ghost_a = 1.0; ghost_hover = 0.0; ghost_out = 0.0
+
 # The window lets every click through; only while the cursor is on her body does the helper make it solid.
 func hit_tick(dt: float, mp: Vector2) -> void:
 	over_her = false
+	var over_head := false
+	var w := get_window()
 	if pres > 0.5 and not hidden_fs and not settings.hidden:
 		var k := float(settings.scale)
-		if on_body((mp - Vector2(get_window().position) - view.position) / (k * view.scale.x)): over_her = true
+		var local := (mp - Vector2(w.position) - view.position) / (k * view.scale.x)
+		if on_body(local): over_her = true; over_head = local.distance_to(head_screen()) < 35.0
+	if ghost_on:
+		ghost_out = 0.0 if Rect2(Vector2(w.position), Vector2(w.size)).has_point(mp) else ghost_out + dt
+		if ghost_out > 1.0 or dragging: ghost_on = false; ghost_hover = 0.0
+		else: over_her = false                                 # see-through: never take the mouse
+	elif over_her and not over_head and not press and not dragging and not ghost_block and perch != "fly" and not talking() \
+			and not menu_open() and notice.is_empty() and not (bubble.busy() and bubble.prio >= 3):
+		if mp.distance_to(ghost_mp) > 3.0: ghost_hover = 0.0      # only a resting cursor (passing over her to pet the head doesn't count)
+		ghost_hover += dt
+		if ghost_hover >= GHOST_AFTER:
+			ghost_on = true; ghost_out = 0.0; ghost_hover = 0.0; over_her = false
+			if not ghost_told and not settings.quiet: say("ghost", 1, 0, ""); ghost_told = bubble.busy()
+	else: ghost_hover = 0.0
+	if not over_her and not press: ghost_block = false
+	ghost_mp = mp
+	ghost_a = move_toward(ghost_a, GHOST_ALPHA if ghost_on else 1.0, dt * (1.0 - GHOST_ALPHA) / 0.15)
 	var want: bool = over_her or press
 	hit_ping -= dt
 	if want != hit_sent or (want and hit_ping <= 0.0):
@@ -542,6 +578,9 @@ func apply_set(k: String, v) -> void:
 				settings.x = get_window().position.x; settings.y = get_window().position.y; save_settings()
 		"summary": brain.show_summary()
 		"home": if perch != "": leave_perch()
+		"cursor":     # test only; expires by itself after 60 s
+			fake_on = typeof(v) == TYPE_ARRAY and v.size() == 2 and v[0] != null and v[1] != null
+			if fake_on: fake_mp = Vector2(float(v[0]), float(v[1])); fake_until = t + 60.0
 		"emote": play_emote(String(v) if typeof(v) == TYPE_STRING else "")
 		"dress": dress_up()
 		"forget": if chat != null: chat.forget()
@@ -864,6 +903,10 @@ func click_zone() -> String:
 	if local.y > hips.y + 6.0 and local.y < feet_screen().y - 40.0: return "skirt"
 	return ""
 
+func _abs_px(p: Vector2) -> Array:
+	var v := Vector2(get_window().position) + view.position + p * float(settings.scale) * view.scale.x
+	return [int(v.x), int(v.y)]
+
 # her head in desktop pixels
 func head_screen_abs() -> Vector2:
 	return Vector2(get_window().position) + view.position + head_screen() * float(settings.scale) * view.scale.x
@@ -917,6 +960,7 @@ func _process(dt: float) -> void:
 		screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		Engine.max_fps = 60 if quick and is_instance_valid(quick) or panel and is_instance_valid(panel) or talking() else (5 if game_on else 10)
 		brain.reminder_tick(); brain.focus_tick(dt)
+		ghost_reset()
 		if hit_sent: hit_tick(dt, Vector2.INF)
 		status_t += dt
 		if status_t > 2.0: status_t = 0.0; write_status(); maybe_rebuild_menu()
@@ -929,6 +973,7 @@ func _process(dt: float) -> void:
 		screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		Engine.max_fps = 60 if quick and is_instance_valid(quick) or panel and is_instance_valid(panel) or talking() else 10
 		brain.reminder_tick(); brain.focus_tick(dt)
+		ghost_reset()
 		if hit_sent: hit_tick(dt, Vector2.INF)
 		status_t += dt
 		if status_t > 2.0: status_t = 0.0; write_status(); maybe_rebuild_menu()
@@ -939,7 +984,8 @@ func _process(dt: float) -> void:
 		win_vel = Vector2.ZERO
 		rig.drag_vel = Vector2.ZERO
 		dt = minf(dt, 0.05)
-	var mp := Vector2(DisplayServer.mouse_get_position())
+	if fake_on and t > fake_until: fake_on = false
+	var mp := fake_mp if fake_on else Vector2(DisplayServer.mouse_get_position())
 	if mp.distance_to(cursor_last) > 3.0: cursor_last = mp; cursor_moved_at = t
 	hit_tick(dt, mp)
 	# demo mode: cycle all emotions
@@ -1045,6 +1091,7 @@ func poll_udp() -> void:
 
 func mouse_up() -> void:
 	press = false
+	ghost_block = true          # just clicked: don't fade away under the cursor right after
 	if not dragging:
 		if not notice.is_empty() and notice.get("said", false):
 			notice.left = 0.6; return       # click on a notice = got it
@@ -1349,7 +1396,7 @@ func write_status() -> void:
 	var mem := OS.get_static_memory_usage() / 1048576.0
 	var o := {"time": Time.get_time_string_from_system(), "emo": emo, "hidden_fs": hidden_fs, "hidden": settings.hidden,
 		"fps_cap": Engine.max_fps, "fps": Engine.get_frames_per_second(), "frames": frames,
-		"app": brain.app_cat, "perch": perch, "reloads": brain.reloads, "bubble": bubble.text if bubble.busy() else "", "provider": eff_provider(), "pres": snappedf(pres, 0.01), "notice": notice.get("text", ""), "queue": notices.size(), "hit": hit_sent, "menu": quick != null and is_instance_valid(quick), "badge": current_badge(), "wsize": [get_window().size.x, get_window().size.y, view.size.x, view.size.y, screen.size.x, screen.size.y, get_window().get_visible_rect().size.x], "win": [fgwin.get("l"), fgwin.get("t"), fgwin.get("r"), fgwin.get("b"), fgwin.get("z")], "pos": [get_window().position.x, get_window().position.y], "tasks": brain.tasks_today, "static_mb": snappedf(mem, 0.1), "vram_mb": [int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0)], "frame_ms": snappedf(frame_ms, 0.01), "vibe": vibe.status() if vibe else []}
+		"app": brain.app_cat, "perch": perch, "reloads": brain.reloads, "bubble": bubble.text if bubble.busy() else "", "provider": eff_provider(), "pres": snappedf(pres, 0.01), "notice": notice.get("text", ""), "queue": notices.size(), "hit": hit_sent, "menu": quick != null and is_instance_valid(quick), "badge": current_badge(), "wsize": [get_window().size.x, get_window().size.y, view.size.x, view.size.y, screen.size.x, screen.size.y, get_window().get_visible_rect().size.x], "win": [fgwin.get("l"), fgwin.get("t"), fgwin.get("r"), fgwin.get("b"), fgwin.get("z")], "pos": [get_window().position.x, get_window().position.y], "tasks": brain.tasks_today, "static_mb": snappedf(mem, 0.1), "vram_mb": [int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0)], "frame_ms": snappedf(frame_ms, 0.01), "vibe": vibe.status() if vibe else [], "ghost": [ghost_on, snappedf(ghost_a, 0.01)], "hips_abs": _abs_px(_proj(rig.skel.get_bone_global_pose(rig.idx.hips).origin)), "head_abs": _abs_px(head_screen())}
 	var f := FileAccess.open(DATA.path_join("status3d.json"), FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(o))
 
