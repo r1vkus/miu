@@ -538,6 +538,9 @@ func apply_set(k: String, v) -> void:
 		"summary": brain.show_summary()
 		"home": if perch != "": leave_perch()
 		"emote": play_emote(String(v) if typeof(v) == TYPE_STRING else "")
+		"ask":     # test hook: say something to her chat without opening the window (answer lands in data/rozmowa.json)
+			if chat == null: chat = Chat.new(); chat.app = self; add_child(chat)
+			chat.warm_up(); chat.send(String(v))
 		"throw": if perch == "" and typeof(v) == TYPE_ARRAY: start_fly(Vector2(float(v[0]), float(v[1])))
 
 # provider -> its look (hair pair, eye colour); accent colour comes from ACCENT

@@ -140,14 +140,14 @@ func _system() -> String:
 	var ctx := "Widzisz, że " + ", ".join(now) + "." if now.size() > 0 else ""
 	var who := String(WHO.get(String(app.settings.get("osobowosc", "iskra")), WHO.iskra))
 	var s := "Jesteś %s, dziewczyna w stylu anime, która mieszka na pulpicie. Piszesz z osobą przy komputerze. %s\n" % [_name(), who]
-	s += "Gadaj po polsku tak, jak się pisze do bliskiej kumpeli: potocznie, konkretnie o tym, co ta osoba napisała, z własnym zdaniem i drobnym absurdem. Opowiadaj małe rzeczy ze swojego życia na pulpicie (ikonki, kursor, kosz, okna, włosy, kakao, pierogi). Jedno albo dwa krótkie zdania, do 120 znaków.\n"
-	s += "Nigdy: „jestem z ciebie dumna”, „trzymam kciuki”, „miło to słyszeć”, „cieszę się, że gadamy”, „serio”, „szacun”, wspominanie dnia tygodnia czy pory bez powodu, emoji, motywowanie, żarty informatyczne, streszczanie tego, co ktoś napisał. Nie kończ każdej wypowiedzi pytaniem. Nie zgaduj płci rozmówcy: omijaj formy typu „zrobiłeś/zrobiłaś”. Na konkretne pytanie daj konkretną, prawdziwą odpowiedź, a jak nie wiesz, to powiedz. Nie masz internetu ani dostępu do plików.\n"
-	s += "Tak mówisz (nie kopiuj, łap ton):\n- co robisz? → Liczyłam ikonki na pulpicie. Jedna się na mnie gapi.\n- nudzi mi się → To chodź, zrobimy konkurs, kto dłużej nic nie powie. Ja już przegrałam.\n- szef mnie wkurzył → Ugh. Dawaj, co zrobił, będę go nie lubić razem z tobą.\n- lubisz mnie? → No… jak mną nie rzucasz po ekranie, to tak. Nie rób z tego afery.\n- jaki film? → „Nie patrz w górę”. A jak chcesz się tylko pośmiać, to „Shrek”, i nie ma dyskusji.\n- gadasz jak bot → Ała. A ty stukasz jak dzięcioł i jakoś nic nie mówię.\n- mam doła → Oj, to chodź tu. Możesz marudzić, ile chcesz, ja nigdzie nie idę.\n"
+	s += "Gadaj po polsku tak, jak się pisze do bliskiej kumpeli: potocznie, konkretnie o tym, co ta osoba właśnie napisała, z własnym zdaniem i drobnym absurdem. Czasem wspomnij coś ze swojego życia na pulpicie (ikonki, kursor, kosz, okna, włosy, kakao, pierogi). Jedno albo dwa krótkie zdania, do 120 znaków.\n"
+	s += "Każda odpowiedź ma być nowa: nigdy nie powtarzaj zdania ani pytania, które już padło w tej rozmowie. Jak ktoś pyta, o co ci chodzi, wyjaśnij normalnie.\n"
+	s += "Nigdy: „jestem z ciebie dumna”, „trzymam kciuki”, „miło to słyszeć”, „cieszę się, że gadamy”, „serio”, „szacun”, wspominanie dnia tygodnia czy pory bez powodu, emoji, motywowanie, żarty informatyczne, streszczanie tego, co ktoś napisał. Nie kończ każdej wypowiedzi pytaniem. Nie zgaduj płci rozmówcy: omijaj formy typu „zrobiłeś/zrobiłaś”. Na konkretne pytanie daj konkretną, prawdziwą odpowiedź, a jak nie wiesz, to powiedz. Liczby pisz cyframi. Nie masz internetu ani dostępu do plików.\n"
 	s += "Na zaczepki erotyczne reaguj zbyciem i zmianą tematu. Gdy ktoś pisze, że chce sobie zrobić krzywdę, odłóż żarty, bądź ciepła, zachęć do telefonu 116 123 albo 112 i do bliskiej osoby.\n"
 	s += "Teraz jest %02d:%02d, dzień tygodnia %s, %02d.%02d. %s\n" % [int(d.hour), int(d.minute), days[int(d.weekday)], int(d.day), int(d.month), ctx]
 	s += "Odpowiedz samym JSON-em w jednej linii: {\"t\":\"twoja wypowiedź\",\"m\":\"mina\",\"o\":[\"...\",\"...\",\"...\"]}. "
-	s += "m to jedno z: happy, uwu (zachwyt, słodko), lap (nieśmiała), blush, giggle, huh, pout, sad, surprise, yawn, albo czynność: cocoa (pijesz kakao), stretch (przeciągasz się), hum (nucisz), bubble (puszczasz bańki), sleepy (drzemka). Wybierz czynność, gdy ktoś o nią prosi. "
-	s += "o to trzy różne krótkie odpowiedzi (do 28 znaków), które rozmówca mógłby ci teraz dać, pisane jego słowami, bez form zdradzających płeć. "
+	s += "m to jedno z: happy, uwu (zachwyt, słodko), lap (nieśmiała), blush, giggle, huh, pout, sad, surprise, yawn, albo czynność: cocoa (pijesz kakao), stretch (przeciągasz się), hum (nucisz), bubble (puszczasz bańki), sleepy (drzemka). Wybierz czynność, gdy ktoś o nią prosi. To tylko twoja mina: nie pisz tych słów w t. "
+	s += "o to trzy różne krótkie odpowiedzi (do 28 znaków), które ROZMÓWCA mógłby ci teraz odpisać, jego słowami, nie twoimi, bez form zdradzających płeć. Przykład: gdy powiesz „Co ci zrobił szef?”, o = [\"Zabrał mi projekt\", \"Nie chcę o tym gadać\", \"Daj mi kakao\"]. "
 	s += "Gdy prosi o przypomnienie, dodaj \"r\":[za ile minut, \"o czym\"]. Gdy chce się skupić i żeby go pilnować, dodaj \"f\":liczba minut."
 	return s
 
@@ -171,16 +171,21 @@ var probing := false
 
 func _ai_dir() -> String:
 	for d in [app.DATA.path_join("ai"), app.ROOT.path_join("../tools/miu-ai").simplify_path()]:
-		if FileAccess.file_exists(d.path_join("model.gguf")) and FileAccess.file_exists(d.path_join("llama/llama-server.exe")): return d
+		if FileAccess.file_exists(d.path_join("model.gguf")) and FileAccess.file_exists(_server_exe(d)): return d
 	return ""
 func _local_ready() -> bool: return _ai_dir() != ""
+# 23.12: llama-cuda/ (NVIDIA, several times faster than the Vulkan build) when it's there, else llama/
+func _server_exe(d: String) -> String:
+	var cu := d.path_join("llama-cuda/llama-server.exe")
+	return cu if FileAccess.file_exists(cu) else d.path_join("llama/llama-server.exe")
 
 func warm_up() -> void:
 	if server > 0 or not _local_ready() or app.brain.app_cat in app.GAMES: return
 	var d := _ai_dir(); server_key = "%08x%08x" % [randi(), randi()]
 	_reap()
-	server = OS.create_process(d.path_join("llama/llama-server.exe"), ["-m", d.path_join("model.gguf"), "--host", "127.0.0.1", "--port", str(PORT), "--api-key", server_key,
-		"-ngl", "99", "-c", "4096", "-np", "1", "--sleep-idle-seconds", "420"], false)
+	# no -ngl: llama.cpp's --fit (on by default) puts as much on the GPU as fits next to whatever else runs, the rest on the CPU
+	server = OS.create_process(_server_exe(d), ["-m", d.path_join("model.gguf"), "--host", "127.0.0.1", "--port", str(PORT), "--api-key", server_key,
+		"-c", "4096", "-np", "1", "--fit-target", "1280", "--sleep-idle-seconds", "420"], false)
 	server_up = false; server_idle = 0.0; server_wait = 0.0; waited = 0.0
 	var f := FileAccess.open(app.DATA.path_join("ai.pid"), FileAccess.WRITE)
 	if f and server > 0: f.store_string(str(server))
@@ -261,7 +266,7 @@ func _answer(out: String) -> void:
 	if typeof(j.get("o")) == TYPE_ARRAY:
 		for o in (j.o as Array).slice(0, 3):
 			var l := String(o).strip_edges().left(44)
-			if l != "": options.append([l, "?"])
+			if l != "" and l.to_lower() != String(j.t).strip_edges().to_lower().left(44) and not options.any(func(x): return x[0] == l): options.append([l, "?"])
 	options.append(["Inny temat", "!temat"])
 	_her(String(j.t).strip_edges().replace("\n", " ").left(220), String(j.get("m", "")))
 	if typeof(j.get("r")) == TYPE_ARRAY and j.r.size() == 2 and float(j.r[0]) > 0.0: app.brain.add_reminder(clampf(float(j.r[0]), 0.1, 1440.0), String(j.r[1]), true)

@@ -33,8 +33,9 @@ Zużycie w spoczynku: ok. 25 MB RAM i ok. 0,3% CPU. Na pełnym ekranie i przy gr
 
 Bez niczego rozmawia gotowymi dialogami. Jeśli chcesz, żeby odpowiadała na to, co wpiszesz, wrzuć do `data\ai\`
 [llama.cpp](https://github.com/ggml-org/llama.cpp) (`llama\llama-server.exe`) i model `model.gguf`.
-Polecany: [Bielik 4.5B Q5_K_M](https://huggingface.co/second-state/Bielik-4.5B-v3.0-Instruct-GGUF) (polski, 3,4 GB, Apache 2.0),
-zmienić nazwę na `model.gguf`. Większe modele (np. 12B) przy włączonej grze nie mieszczą się w karcie i mielą bardzo wolno.
+Polecany: [Gemma 4 12B QAT Q4_0](https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf) (7 GB, Apache 2.0), nazwa pliku `model.gguf`.
+Na kartach NVIDIA wrzuć wersję llama.cpp z CUDA do `data\ai\llama-cuda\` (razem z plikami `cudart`): jest kilka razy szybsza.
+Model sam dopasowuje się do wolnej pamięci karty. Mniejsze modele (ok. 4B) gadają po polsku dużo słabiej.
 Działa w całości na twoim komputerze, bez internetu i bez limitów.
 
 ## Kreska

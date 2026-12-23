@@ -14,6 +14,7 @@ switch (cmd) {
   case 'set': msg = { e: '_set', k: a, v: val(b) }; break;
   case 'say': msg = { e: '_say', v: a || '' }; break;
   case 'emo': msg = { e: '_emo', v: a || '' }; break;
+  case 'ask': msg = { e: '_set', k: 'ask', v: a || '' }; break;   // type into her chat (test), answer in data/rozmowa.json
   case 'emote': msg = { e: '_set', k: 'emote', v: a || '' }; break;   // kira nyan tehe jojo ninja fala serce ("" = random)
   case 'pos': msg = { e: '_set', k: 'pos', v: [+a, +b] }; break;
   case 'throw': msg = { e: '_set', k: 'throw', v: [+a, +b] }; break;
