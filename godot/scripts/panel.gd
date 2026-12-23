@@ -345,6 +345,8 @@ func _page_behave(p: VBoxContainer) -> void:
 	_toggle(c2, "Reaguje na aplikacje", "Inaczej w Godocie, Studio, Blenderze, na YouTube… Widzi tylko kategorię okna, nie treść.", "apps")
 	_toggle(c2, "Żywe reakcje", "Tańczy przy Spotify, stuka razem z tobą w Studio i edytorach, ogląda YouTube'a, zerka na Discorda. Nie czyta klawiszy ani dźwięku, tylko czy coś robisz.", "aktywnosc")
 	_toggle(c2, "Przypomnienia o przerwie i YouTube", "Po 50 min w kreatywnej apce albo 20 min YouTube'a.", "przypomnienia")
+	if app.t3 and app.t3.available():
+		_toggle(c2, "Powiadomienia z T3 Code", "Dymek, gdy wątek skończy („GOTOWE”) albo czeka na ciebie („TWÓJ RUCH”, zostaje do kliknięcia, klik otwiera wątek). Czyta bazę T3 tylko lokalnie. W grze czeka, aż skończysz.", "t3")
 	_toggle(c2, "Siada na oknach", "Wskakuje na okna i jeździ z nimi, przeskakuje na okno, które klikniesz. Szarpniesz mocno, to spadnie.", "okna")
 	_toggle(c2, "Można nią rzucać", "Złap, rozpędź i puść.", "rzut")
 	var c3 := _card(p, "Inne")

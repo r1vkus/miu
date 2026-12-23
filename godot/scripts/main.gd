@@ -10,7 +10,7 @@ var ROOT := ""          # towarzyszka/ folder
 var DATA := ""
 var settings := {"x": -1, "y": -1, "scale": 1.0, "quiet": true, "sound": false, "hidden": false,
 	"tasks_today": 0, "tasks_date": "", "last_greet": "", "model": "",
-	"apps": true, "aktywnosc": true, "okna": true, "rzut": true, "przypomnienia": true, "wlosy": "auto", "provider": "claude", "prov_lock": "", "theme_v": 0, "gadatliwosc": 2, "osobowosc": "iskra", "kontur": true, "reminders": [], "uszka": false, "choker": true, "loki": false, "pletwy": false, "opaska": false, "fartuszek": false, "ogon": false, "eko": false, "koszulka": "krem", "spodniczka": "grafit", "nogi": "czarne", "sluchawki": false, "kokarda": false, "okulary": false, "rekawy": true, "stroj": "auto", "stats": {}, "stats_prev": {}}
+	"apps": true, "aktywnosc": true, "okna": true, "rzut": true, "przypomnienia": true, "wlosy": "auto", "provider": "claude", "prov_lock": "", "theme_v": 0, "gadatliwosc": 2, "osobowosc": "iskra", "kontur": true, "reminders": [], "uszka": false, "choker": true, "loki": false, "pletwy": false, "opaska": false, "fartuszek": false, "ogon": false, "eko": false, "koszulka": "krem", "spodniczka": "grafit", "nogi": "czarne", "sluchawki": false, "kokarda": false, "okulary": false, "rekawy": true, "stroj": "auto", "stats": {}, "stats_prev": {}, "t3": false, "t3_projekty": ""}
 
 var screen: SubViewport
 var view: TextureRect
@@ -28,6 +28,7 @@ var fx: Fx
 var bubble: Bubble
 var brain: Brain
 var vibe: Vibe
+var t3: T3Feed              # T3 Code threads: "GOTOWE" / "TWÓJ RUCH" (t3feed.gd + tools/t3_watch.py)
 var font: Font
 var lines := {}
 var line_last := {}
@@ -91,7 +92,7 @@ var demo_i := -1
 var demo_t := 0.0
 
 func current_badge() -> Array:
-	if not notice.is_empty(): return ["", "", "", 0]
+	if not notice.is_empty() and not notice.get("sticky", false): return ["", "", "", 0]
 	return brain.badge_state()
 
 # ---------------------------------------------------------------- reminders / focus notices
@@ -110,20 +111,32 @@ func notice_tick(dt: float) -> void:
 		return
 	if not notice.said:
 		notice.wait += dt
-		if hidden_fs and notice.wait > 4.0: end_notice(); return                  # full-screen app: never barge in
-		if hidden_fs or pres < 0.6: return
+		if notice.get("t3", false) and not notices.is_empty() and t3: t3.park(notice); end_notice(); return   # a reminder waits behind ours: it goes first
+		var away: bool = hidden_fs or game_on or settings.hidden
+		if away and notice.wait > 4.0 and not notice.get("t3", false): end_notice(); return   # full screen / game / hidden: never barge in
+		if away or pres < 0.6: return                                     # (T3 ones wait for you)
+		if notice.get("t3", false) and talking(): return                 # not over your chat with her
 		notice.said = true
-		bubble.show_text(notice.text, 3); bubble.hold = 5.0
+		var sticky: bool = notice.get("sticky", false)
+		bubble.show_text(notice.text, 2 if sticky else 3); bubble.hold = 1e9 if sticky else 5.0   # prio 2: her own lines may cut in, it comes back
+		if notice.get("t3", false): bubble.cps = 70.0
+		if notice.get("again", false): return                             # new text in the same bubble / back after a reminder
 		brain.set_transient({"done": "happy", "error": "error", "waiting": "waiting"}[notice.mode], 4.0)
 		var quiet_snd: bool = notice.get("rang", false)        # already rang while you were in another app
 		if notice.mode == "done": fx.check(); fx.sparkles(7); rig.hop(0.045, 0.34); if not quiet_snd: sound("done")
 		elif notice.mode == "waiting": fx.bang(); rig.hop(0.035, 0.3); if not quiet_snd: sound("call")
 		else: fx.sweat(false); if not quiet_snd: sound("err")
 		return
+	if notice.get("sticky", false):                                    # "your move": stays until you click her
+		if not notices.is_empty() and t3: t3.park(notice); end_notice(); return     # a reminder cuts in, ours comes back after
+		if not bubble.busy() and not hidden_fs and not game_on and not settings.hidden and not talking():
+			bubble.show_text(notice.text, 2); bubble.hold = 1e9; bubble.cps = 70.0     # something else took the bubble: back
+		return
 	if not (press or over_her): notice.left -= dt
 	if notice.left <= 0.0: end_notice()
 
 func end_notice() -> void:
+	if notice.get("t3", false) and (bubble.hold > 1e8 or bubble.text == String(notice.get("text", ""))): bubble.hold = 0.0   # let a held bubble fade
 	notice = {}
 
 # ---------------------------------------------------------------- presence: she comes when there's work and leaves when it's done
@@ -201,7 +214,7 @@ func hit_tick(dt: float, mp: Vector2) -> void:
 		if ghost_out > 1.0 or dragging: ghost_on = false; ghost_hover = 0.0
 		else: over_her = false                                 # see-through: never take the mouse
 	elif over_her and not over_head and not press and not dragging and not ghost_block and perch != "fly" and not talking() \
-			and not menu_open() and notice.is_empty() and not (bubble.busy() and bubble.prio >= 3):
+			and not menu_open() and (notice.is_empty() or notice.get("sticky", false)) and not (bubble.busy() and bubble.prio >= 3):
 		if mp.distance_to(ghost_mp) > 3.0: ghost_hover = 0.0      # only a resting cursor (passing over her to pet the head doesn't count)
 		ghost_hover += dt
 		if ghost_hover >= GHOST_AFTER:
@@ -257,6 +270,7 @@ func _ready() -> void:
 	setup_tray()
 	setup_sounds()
 	start_helper()
+	t3.sync()
 	brain.on_start()
 
 # ---------------------------------------------------------------- setup
@@ -331,6 +345,7 @@ func build_scene() -> void:
 	update_ink()
 	brain = Brain.new(self)
 	vibe = Vibe.new(self)
+	t3 = T3Feed.new(self)
 	brain.tasks_today = int(settings.tasks_today); brain.tasks_date = settings.tasks_date; brain.last_greet = settings.last_greet
 	brain.stats = settings.stats if typeof(settings.stats) == TYPE_DICTIONARY else {}
 	brain.stats_prev = settings.stats_prev if typeof(settings.stats_prev) == TYPE_DICTIONARY else {}
@@ -538,6 +553,8 @@ func apply_set(k: String, v) -> void:
 			save_settings()
 			if k == "okna" and not settings.okna and perch != "": leave_perch()
 			if k == "kontur": update_ink()
+		"t3": settings.t3 = bool(v); save_settings(); t3.sync(true)
+		"t3_projekty": settings.t3_projekty = String(v).left(200); save_settings(); t3.sync(true)
 		"reload": load_lines(); brain.on_reload()
 		"wlosy": if String(v) == "auto" or HAIR.has(String(v)): settings.wlosy = String(v); set_hair(settings.wlosy); save_settings()
 		"koszulka", "spodniczka", "nogi":
@@ -735,6 +752,7 @@ func set_autostart(on: bool) -> void:
 		OS.execute("reg", ["delete", RUN_KEY, "/v", "Iskra", "/f"], out, true)
 
 func quit_app() -> void:
+	if t3: t3.stop()
 	save_settings()
 	get_tree().quit()
 
@@ -951,6 +969,7 @@ func _process(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	poll_udp()
 	notice_tick(dt)
+	if t3: t3.tick()
 	dock_ping -= dt
 	if dock_ping <= 0.0: dock_ping = 5.0; send_dock()       # helper may start after us: keep telling it
 	game_tick(dt)
@@ -1024,7 +1043,7 @@ func _process(dt: float) -> void:
 	var calm := emo in ["sleep", "bored"] and not bubble.busy() and not dragging
 	# 20.12: at most 30 fps (60 only while dragging, the window follows the cursor); 20 when nothing moves, 12 asleep.
 	# The old "as fast as the monitor" (240 fps) kept the GPU at ~80% and halved fps in games.
-	var moving: bool = morph_t >= 0.0 or perch == "jump" or perch == "fly" or t - last_move < 0.5 or bubble.busy() or emo != "idle" or cursor_recent()
+	var moving: bool = morph_t >= 0.0 or perch == "jump" or perch == "fly" or t - last_move < 0.5 or (bubble.busy() and not notice.get("sticky", false)) or emo != "idle" or cursor_recent()
 	# 22.12: user wants native fps (the monitor's Hz): panel "Płynność" -> "Jak monitor" (eko off, default); "Oszczędna" = the old caps
 	if not bool(settings.eko): Engine.max_fps = native_fps()
 	else: Engine.max_fps = 60 if dragging else (30 if moving else (12 if calm else 20))
@@ -1077,6 +1096,9 @@ func poll_udp() -> void:
 		if ev == "_act":
 			if vibe: vibe.on_act(j)
 			continue
+		if ev == "_t3n" or ev == "_t3c":
+			if t3: t3.on_event(j)
+			continue
 		if ev == "_app":
 			fg_center = Vector2(float(j.get("x", 0)), float(j.get("y", 0)))
 			if settings.apps: brain.on_app(String(j.get("v", "")))
@@ -1094,7 +1116,9 @@ func mouse_up() -> void:
 	ghost_block = true          # just clicked: don't fade away under the cursor right after
 	if not dragging:
 		if not notice.is_empty() and notice.get("said", false):
-			notice.left = 0.6; return       # click on a notice = got it
+			if not notice.get("t3", false): notice.left = 0.6; return       # click on a notice = got it
+			if not talking() and bubble.busy() and bubble.text == notice.text:
+				t3.open_thread(notice); end_notice(); return                    # T3 thread done / waits for you: open it, once
 		summon(8.0)
 		brain.on_click(click_zone())
 		return
@@ -1396,7 +1420,7 @@ func write_status() -> void:
 	var mem := OS.get_static_memory_usage() / 1048576.0
 	var o := {"time": Time.get_time_string_from_system(), "emo": emo, "hidden_fs": hidden_fs, "hidden": settings.hidden,
 		"fps_cap": Engine.max_fps, "fps": Engine.get_frames_per_second(), "frames": frames,
-		"app": brain.app_cat, "perch": perch, "reloads": brain.reloads, "bubble": bubble.text if bubble.busy() else "", "provider": eff_provider(), "pres": snappedf(pres, 0.01), "notice": notice.get("text", ""), "queue": notices.size(), "hit": hit_sent, "menu": quick != null and is_instance_valid(quick), "badge": current_badge(), "wsize": [get_window().size.x, get_window().size.y, view.size.x, view.size.y, screen.size.x, screen.size.y, get_window().get_visible_rect().size.x], "win": [fgwin.get("l"), fgwin.get("t"), fgwin.get("r"), fgwin.get("b"), fgwin.get("z")], "pos": [get_window().position.x, get_window().position.y], "tasks": brain.tasks_today, "static_mb": snappedf(mem, 0.1), "vram_mb": [int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0)], "frame_ms": snappedf(frame_ms, 0.01), "vibe": vibe.status() if vibe else [], "ghost": [ghost_on, snappedf(ghost_a, 0.01)], "hips_abs": _abs_px(_proj(rig.skel.get_bone_global_pose(rig.idx.hips).origin)), "head_abs": _abs_px(head_screen())}
+		"app": brain.app_cat, "perch": perch, "reloads": brain.reloads, "bubble": bubble.text if bubble.busy() else "", "provider": eff_provider(), "pres": snappedf(pres, 0.01), "notice": notice.get("text", ""), "queue": notices.size(), "hit": hit_sent, "menu": quick != null and is_instance_valid(quick), "badge": current_badge(), "wsize": [get_window().size.x, get_window().size.y, view.size.x, view.size.y, screen.size.x, screen.size.y, get_window().get_visible_rect().size.x], "win": [fgwin.get("l"), fgwin.get("t"), fgwin.get("r"), fgwin.get("b"), fgwin.get("z")], "pos": [get_window().position.x, get_window().position.y], "tasks": brain.tasks_today, "static_mb": snappedf(mem, 0.1), "vram_mb": [int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0)], "frame_ms": snappedf(frame_ms, 0.01), "vibe": vibe.status() if vibe else [], "t3": t3.status() if t3 else [], "ghost": [ghost_on, snappedf(ghost_a, 0.01)], "hips_abs": _abs_px(_proj(rig.skel.get_bone_global_pose(rig.idx.hips).origin)), "head_abs": _abs_px(head_screen())}
 	var f := FileAccess.open(DATA.path_join("status3d.json"), FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(o))
 
@@ -1454,6 +1478,8 @@ func run_render(args: PackedStringArray) -> void:
 		await render_chat(out, args); return
 	if args.has("--vibetest"):
 		vibe_test(); return
+	if args.has("--t3test"):
+		t3_test(); return
 	if args.has("--panel"):
 		await render_panel(out); return
 	if args.has("--morph"):
@@ -1557,6 +1583,108 @@ func vibe_test() -> void:
 		if not ok: bad += 1
 		print("VIBE %s %s: %s (want %s)" % ["OK " if ok else "BAD", r[0], r[1], want])
 	print("VIBE bad: ", bad)
+
+# --render --t3test: T3 notices (t3feed.gd) without T3: glued bubbles, waiting out a game, "your move" sticky until a click
+func t3_test() -> void:
+	t3.test = true; settings.t3 = true; pres = 1.0; hidden_fs = false; game_on = false; brain.app_cat = "studio"
+	var res := []
+	var ev := func(k: String, proj: String, th: String, txt: String) -> void:
+		t3.on_event({"e": "_t3n", "k": k, "proj": proj, "th": th, "tid": "tid-" + th, "txt": txt, "env": "env1"})
+	var run := func(secs: float) -> void:
+		for i in int(secs * 30.0):
+			t += 1.0 / 30.0; notice_tick(1.0 / 30.0); t3.tick(); bubble.tick(1.0 / 30.0)
+	var shown := func() -> String: return String(notice.get("text", "")) if notice.get("said", false) else ""
+	var bub := func() -> String: return bubble.text if bubble.busy() else ""
+	ev.call("done", "Lis", "Pomoc", "Naprawione pięć bugów.")
+	run.call(0.5)
+	ev.call("done", "Kot", "Gra", "Kontrola zrobiona.")
+	run.call(1.0)
+	res.append(["two threads within a second: nothing yet (glue)", shown.call(), ""])
+	run.call(2.5)
+	res.append(["  then ONE bubble with both", shown.call(), "GOTOWE · Lis Pomoc, Kot Gra"])
+	res.append(["  nothing else queued", str(notices.size()), "0"])
+	run.call(12.0)
+	res.append(["done fades after ~9 s", shown.call() + bub.call(), ""])
+	game_on = true
+	ev.call("move", "Lis", "Zgłoszenia", "Napisz „tak”, a ruszamy.")
+	run.call(8.0)
+	res.append(["in a game: waits", shown.call(), ""])
+	game_on = false
+	run.call(1.0)
+	res.append(["after the game: your move", shown.call(), "TWÓJ RUCH · Lis Zgłoszenia: Napisz „tak”, a ruszamy."])
+	run.call(90.0)
+	res.append(["  still there after 90 s", bub.call(), "TWÓJ RUCH · Lis Zgłoszenia: Napisz „tak”, a ruszamy."])
+	add_notice("Przypominam: woda", "waiting", 3.0)
+	run.call(1.0)
+	res.append(["a reminder cuts in", bub.call(), "Przypominam: woda"])
+	run.call(10.0)
+	res.append(["  and the move comes back after it", bub.call(), "TWÓJ RUCH · Lis Zgłoszenia: Napisz „tak”, a ruszamy."])
+	ev.call("done", "Kot", "Discord", "Gotowe.")
+	run.call(3.5)
+	res.append(["a done while it waits: glued in", shown.call(), "TWÓJ RUCH · Lis Zgłoszenia: Napisz „tak”, a ruszamy. Gotowe: Kot Discord"])
+	ev.call("move", "Kot", "Gra", "Wybierz kolor.")
+	run.call(3.5)
+	t3.on_event({"e": "_t3c", "tid": "tid-Gra"})
+	run.call(1.0)
+	res.append(["two asks, one answered in T3: the other one stays", shown.call(), "TWÓJ RUCH · Lis Zgłoszenia: Napisz „tak”, a ruszamy. Gotowe: Kot Discord"])
+	t3.on_event({"e": "_t3c", "tid": "tid-Zgłoszenia"})
+	run.call(3.0)
+	res.append(["answered in T3: bubble gone", shown.call() + bub.call(), ""])
+	brain.app_cat = "t3"
+	ev.call("done", "Lis", "Pomoc", "Gotowe.")
+	ev.call("move", "Lis", "Robota", "Zagraj i daj znać.")
+	run.call(5.0)
+	res.append(["T3 in front: nothing", shown.call(), ""])
+	brain.app_cat = "studio"
+	run.call(1.0)
+	res.append(["left T3: only the move (the done was seen there)", shown.call(), "TWÓJ RUCH · Lis Robota: Zagraj i daj znać."])
+	press = true; mouse_up()
+	res.append(["click on her: opens that thread", t3.opened, "tid-Robota"])
+	res.append(["  notice ends at once (a 2nd click = chat again)", str(notice.is_empty()), "true"])
+	run.call(3.0)
+	res.append(["  and the bubble really goes", bub.call(), ""])
+	# two asks, both answered while she is away (game): no bubble left behind
+	ev.call("move", "Lis", "A", "Wybierz A."); ev.call("move", "Lis", "B", "Wybierz B.")
+	run.call(3.0)
+	game_on = true
+	t3.on_event({"e": "_t3c", "tid": "tid-B"}); run.call(0.5); t3.on_event({"e": "_t3c", "tid": "tid-A"})
+	game_on = false
+	run.call(4.0)
+	res.append(["both answered during a game: nothing stuck", shown.call() + bub.call(), ""])
+	# a "done" from the same thread never hides its open question
+	ev.call("move", "Lis", "C", "Napisz „tak”."); ev.call("done", "Lis", "C", "Recenzja przyszła.")
+	run.call(3.0)
+	res.append(["done after a question, same thread: question stays", shown.call(), "TWÓJ RUCH · Lis C: Napisz „tak”."])
+	res.append(["  sticky bubble lets her own lines / ghost mode in (prio 2)", str(bubble.prio), "2"])
+	chatbox = ChatBox.new()                                        # not in the tree: only "a chat is open"
+	bubble.active = false; run.call(2.0)
+	res.append(["chat open: it doesn't cover the chat", bub.call(), ""])
+	t3.opened = ""; press = true; mouse_up()
+	res.append(["  a click while chatting doesn't open the thread", t3.opened, ""])
+	t3.on_event({"e": "_t3c", "tid": "tid-C"}); run.call(0.5)
+	ev.call("move", "Lis", "C", "Napisz „tak”."); run.call(3.0)
+	add_notice("Przypominam: woda", "waiting", 2.0); run.call(1.0)
+	res.append(["chat open + reminder: the reminder isn't stuck behind ours", String(notice.get("text", "")), "Przypominam: woda"])
+	run.call(3.0)
+	chatbox.free(); chatbox = null
+	res.append(["(a reminder that came during the chat was shown first)", str(notices.is_empty()), "true"])
+	run.call(1.0)
+	res.append(["chat closed: back", bub.call(), "TWÓJ RUCH · Lis C: Napisz „tak”."])
+	t3.on_event({"e": "_t3c", "tid": "tid-C"}); run.call(3.0)
+	for i in 6: ev.call("done", "Lis", "W%d" % i, "Gotowe.")
+	run.call(3.0)
+	res.append(["six at once: names capped", shown.call(), "GOTOWE · Lis W0, Lis W1, Lis W2 +3"])
+	run.call(12.0)
+	settings.t3 = false
+	ev.call("move", "Lis", "Robota", "Wybierz kolor.")
+	run.call(4.0)
+	res.append(["switch off: nothing", shown.call(), ""])
+	var bad := 0
+	for r in res:
+		var ok: bool = r[1] == r[2]
+		if not ok: bad += 1
+		print("T3 %s %s: %s (want %s)" % ["OK " if ok else "BAD", r[0], r[1], r[2]])
+	print("T3 bad: ", bad)
 
 # Draw tray portraits from the same dressed rig as the desktop window.
 func render_avatars(out: String) -> void:
